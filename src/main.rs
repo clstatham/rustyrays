@@ -1,4 +1,5 @@
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
+
 pub mod aabb;
 pub mod camera;
 pub mod color;
@@ -23,14 +24,10 @@ pub mod texture;
 pub mod transform;
 pub mod vector;
 
-use rayon::prelude::*;
 use winit::{
-    dpi::LogicalSize,
-    event::VirtualKeyCode,
-    event_loop::{ControlFlow, EventLoop},
-    window::WindowBuilder,
+    application::ApplicationHandler, dpi::LogicalSize, event::WindowEvent, event_loop::EventLoop,
+    window::WindowAttributes,
 };
-use winit_input_helper::WinitInputHelper;
 
 use std::{sync::Arc, time::Instant};
 
@@ -41,7 +38,10 @@ use material::Matte;
 use media::MediumInterface;
 use pixels::{Pixels, SurfaceTexture};
 use primitive::Primitive;
-use rayon::iter::{IndexedParallelIterator, ParallelIterator};
+use rayon::{
+    iter::{IndexedParallelIterator, ParallelIterator},
+    slice::ParallelSliceMut,
+};
 use rng::RngGen;
 use scene::Scene;
 use sphere::Sphere;
@@ -100,25 +100,49 @@ impl World {
     }
 }
 
+struct App {
+    pixels: Option<Pixels<'static>>,
+    frame: Vec<u8>,
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
+        let size = LogicalSize::new(WIDTH as f64, HEIGHT as f64);
+        let window = event_loop
+            .create_window(
+                WindowAttributes::default()
+                    .with_title("RustyRays")
+                    .with_inner_size(size)
+                    .with_min_inner_size(size)
+                    .with_max_inner_size(size),
+            )
+            .unwrap();
+
+        let mut pixels: Pixels<'static> = {
+            let surface_texture = SurfaceTexture::new(WIDTH as u32, HEIGHT as u32, window);
+            Pixels::new(WIDTH as u32, HEIGHT as u32, surface_texture).unwrap()
+        };
+        pixels.frame_mut().copy_from_slice(&self.frame);
+        pixels.render().unwrap();
+        self.pixels = Some(pixels);
+    }
+
+    fn window_event(
+        &mut self,
+        event_loop: &winit::event_loop::ActiveEventLoop,
+        _window_id: winit::window::WindowId,
+        event: winit::event::WindowEvent,
+    ) {
+        if let WindowEvent::CloseRequested = event {
+            event_loop.exit();
+        }
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     env_logger::init();
 
-    let event_loop = EventLoop::new();
-    let mut input = WinitInputHelper::new();
-    let window = {
-        let size = LogicalSize::new(WIDTH as f64, HEIGHT as f64);
-        WindowBuilder::new()
-            .with_title("RustyRays")
-            .with_inner_size(size)
-            .with_min_inner_size(size)
-            .with_max_inner_size(size)
-            .build(&event_loop)?
-    };
-
-    let mut pixels = {
-        let surface_texture = SurfaceTexture::new(WIDTH as u32, HEIGHT as u32, &window);
-        Pixels::new(WIDTH as u32, HEIGHT as u32, surface_texture)?
-    };
+    let event_loop = EventLoop::new()?;
 
     let sky = color3(0.7, 0.8, 1.0);
 
@@ -175,8 +199,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(HEIGHT % chunk_size, 0);
     let start = Instant::now();
     println!("Rendering...");
+    let mut frame = vec![0u8; WIDTH * HEIGHT * 4];
     {
-        let frame = pixels.frame_mut();
+        // let frame = pixels.frame_mut();
         frame.fill(0);
         frame
             .par_chunks_exact_mut(4 * chunk_size)
@@ -198,17 +223,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         pixel[3] = rendered_pixel[3];
                     });
             });
-        pixels.render()?;
     }
 
     let end = Instant::now();
     println!("Done in {} seconds!", (end - start).as_secs_f32());
-    event_loop.run(move |event, _, control_flow| {
-        if input.update(&event)
-            && (input.key_pressed(VirtualKeyCode::Escape) || input.close_requested())
-        {
-            *control_flow = ControlFlow::Exit;
-        }
-    });
-    // Ok(())
+
+    event_loop.run_app(&mut App {
+        frame,
+        pixels: None,
+    })?;
+
+    Ok(())
 }

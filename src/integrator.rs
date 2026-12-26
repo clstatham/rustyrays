@@ -80,13 +80,7 @@ pub fn estimate_direct(
                 weight = power_heuristic(1, scattering_pdf, 1, li_pdf);
             }
             let ray = inter.spawn_ray_to_point(&wi);
-            // let tr = 1.0;
-            // let mut li = black();
-            // if let Some(light_isect) = scene.intersect(&mut ray) {
-            // li = light_isect.le(-wi);
-            // } else {
             let li = light.le(&ray);
-            // }
             if li != black() {
                 ld += f.component_mul(&li) * weight / scattering_pdf;
             }
@@ -125,7 +119,7 @@ pub fn uniform_sample_one_light(inter: &Interaction, scene: &Scene, rng: &RngGen
     if scene.lights.is_empty() {
         return black();
     }
-    let light = scene.lights.iter().choose(&mut rand::thread_rng()).unwrap();
+    let light = scene.lights.iter().choose(&mut rand::rng()).unwrap();
     let u_light = rng.uniform_sample_point2();
     let u_scattering = rng.uniform_sample_point2();
     scene.lights.len() as F * estimate_direct(inter, u_scattering, light, u_light, scene)
