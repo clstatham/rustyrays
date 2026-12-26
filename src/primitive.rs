@@ -30,11 +30,7 @@ impl Primitive {
         }
     }
 
-    pub fn scatter(&self, inter: &mut Interaction, rng: &RngGen) {
-        // if let Some(material) = self.material.clone() {
-        // material.calculate_bsdf(inter, rng);
-        // }
-    }
+    pub fn scatter(&self, _inter: &mut Interaction, _rng: &RngGen) {}
 }
 impl Shape for Primitive {
     fn intersect(&self, ray: &mut Ray, test_alpha_texture: bool) -> Option<Interaction> {

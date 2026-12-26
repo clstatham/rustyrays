@@ -8,7 +8,6 @@ use crate::vector::*;
 
 #[derive(Clone)]
 pub struct ShapeData {
-    // pub obj_to_world: Transform,
     pub reverse_orientation: bool,
     pub transform_swaps_handedness: bool,
     pub object_to_world: Transform,
@@ -16,12 +15,8 @@ pub struct ShapeData {
 }
 
 pub trait Shape {
-    // fn new(obj_to_world: Transform, reverse_orientation: bool) -> Self;
     fn shape_data(&self) -> &ShapeData;
-    // fn obj_to_world(&self) -> &Transform { &self.shape_data().obj_to_world }
-    // fn world_to_obj(&self) -> Transform { self.shape_data().obj_to_world.as_inverse_transform() }
     fn object_bound(&self) -> AABB3;
-    // fn world_bound(&self) -> AABB3 { &self.object_bound() }
     fn intersect(&self, _r: &mut Ray, _test_alpha_texture: bool) -> Option<Interaction>;
     fn intersect_p(&self, r: &Ray, test_alpha_texture: bool) -> bool;
     fn area(&self) -> F;
@@ -38,7 +33,7 @@ pub trait Shape {
         }
     }
     fn sample_u(&self, u: &Point2) -> Interaction;
-    fn sample_inter(&self, inter: &Interaction, u: &Point2) -> Interaction {
+    fn sample_inter(&self, _inter: &Interaction, u: &Point2) -> Interaction {
         self.sample_u(u)
     }
 }

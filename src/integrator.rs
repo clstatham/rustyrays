@@ -16,14 +16,9 @@ use crate::{
 };
 
 pub trait Integrator {
-    // fn render(&self, scene: &Scene, cam: &Camera) {
-    //     self.preprocess(scene, cam);
-
-    // }
+    #[allow(unused_variables)]
     fn preprocess(&mut self, scene: &Scene, cam: &SimpleCamera) {}
     fn li(&self, ray: &mut Ray, scene: &Scene, depth: S, rng: &RngGen) -> Color3;
-    // fn specular_reflect(&self, ray: &Ray, inter: &SurfaceInteraction, scene: &Scene, depth: S) -> Color3;
-    // fn specular_transmit(&self, ray: &Ray, inter: &SurfaceInteraction, scene: &Scene, depth: S) -> Color3;
 }
 
 pub fn power_heuristic(nf: S, f_pdf: F, ng: S, g_pdf: F) -> F {
@@ -39,7 +34,6 @@ pub fn estimate_direct(
     light: &Box<dyn Light + Send + Sync>,
     u_light: Point2,
     scene: &Scene,
-    rng: &RngGen,
 ) -> Color3 {
     let flags = BXDF_ALL & !BXDF_SPECULAR;
     let mut ld = black();
@@ -115,18 +109,11 @@ pub fn uniform_sample_all_lights(
         if u_light_array.is_empty() || u_scattering_array.is_empty() {
             let u_light = rng.uniform_sample_point2();
             let u_scattering = rng.uniform_sample_point2();
-            out_color += estimate_direct(inter, u_scattering, light, u_light, scene, rng);
+            out_color += estimate_direct(inter, u_scattering, light, u_light, scene);
         } else {
             let mut ld = black();
             for k in 0..n_samples {
-                ld += estimate_direct(
-                    inter,
-                    u_scattering_array[k],
-                    light,
-                    u_light_array[k],
-                    scene,
-                    rng,
-                );
+                ld += estimate_direct(inter, u_scattering_array[k], light, u_light_array[k], scene);
             }
             out_color += ld / n_samples as F;
         }
@@ -141,7 +128,7 @@ pub fn uniform_sample_one_light(inter: &Interaction, scene: &Scene, rng: &RngGen
     let light = scene.lights.iter().choose(&mut rand::thread_rng()).unwrap();
     let u_light = rng.uniform_sample_point2();
     let u_scattering = rng.uniform_sample_point2();
-    scene.lights.len() as F * estimate_direct(inter, u_scattering, light, u_light, scene, rng)
+    scene.lights.len() as F * estimate_direct(inter, u_scattering, light, u_light, scene)
 }
 
 #[derive(PartialEq)]
@@ -152,22 +139,20 @@ pub enum LightStrategy {
 
 pub struct DirectLightingIntegrator {
     strategy: LightStrategy,
-    max_depth: S,
     n_light_samples: Vec<S>,
 }
 
 impl DirectLightingIntegrator {
-    pub fn new(strategy: LightStrategy, max_depth: S) -> Self {
+    pub fn new(strategy: LightStrategy) -> Self {
         Self {
             strategy,
-            max_depth,
             n_light_samples: vec![],
         }
     }
 }
 
 impl Integrator for DirectLightingIntegrator {
-    fn preprocess(&mut self, scene: &Scene, cam: &SimpleCamera) {
+    fn preprocess(&mut self, scene: &Scene, _cam: &SimpleCamera) {
         if self.strategy == LightStrategy::UniformSampleAll {
             for light in scene.lights.iter() {
                 self.n_light_samples.push(light.num_samples());
@@ -175,15 +160,7 @@ impl Integrator for DirectLightingIntegrator {
         }
     }
 
-    fn li(&self, ray: &mut Ray, scene: &Scene, depth: S, rng: &RngGen) -> Color3 {
-        // let mut rr_factor = 1.0;
-        // if depth >= self.max_depth {
-        //     let rr_stop_prob = 1.0f32.min(0.0625 * depth as F);
-        //     if rng.sample_0_1() <= rr_stop_prob {
-        //         return black();
-        //     }
-        //     rr_factor = 1.0 / (1.0 - rr_stop_prob);
-        // }
+    fn li(&self, ray: &mut Ray, scene: &Scene, _depth: S, rng: &RngGen) -> Color3 {
         let mut out_color = black();
         if let Some(inter) = scene.intersect(ray) {
             if self.strategy == LightStrategy::UniformSampleAll {
@@ -192,13 +169,10 @@ impl Integrator for DirectLightingIntegrator {
             } else {
                 out_color += uniform_sample_one_light(&inter, scene, rng);
             }
-            // if depth < self.max_depth {
-            //     out_color += self.li(ray, scene, depth+1, rng);
-            // }
         } else {
             return black();
         }
-        out_color // * rr_factor
+        out_color
     }
 }
 
@@ -213,7 +187,7 @@ impl PathIntegrator {
 }
 
 impl Integrator for PathIntegrator {
-    fn li(&self, original_ray: &mut Ray, scene: &Scene, depth: S, rng: &RngGen) -> Color3 {
+    fn li(&self, original_ray: &mut Ray, scene: &Scene, _depth: S, rng: &RngGen) -> Color3 {
         let mut out_color = black();
         let mut ray = original_ray.to_owned();
         let mut beta = color3(1.0, 1.0, 1.0);
@@ -221,13 +195,9 @@ impl Integrator for PathIntegrator {
         let mut bounces = 0;
         loop {
             let inter_opt = scene.intersect(&mut ray);
-            if bounces == 0 || specular_bounce {
-                if let Some(ref inter) = inter_opt {
-                    // out_color += beta.component_mul(&inter.le(&-ray.direction));
-                } else {
-                    for light in scene.lights.iter() {
-                        out_color += beta.component_mul(&light.le(&ray));
-                    }
+            if (bounces == 0 || specular_bounce) && inter_opt.is_none() {
+                for light in scene.lights.iter() {
+                    out_color += beta.component_mul(&light.le(&ray));
                 }
             }
             if inter_opt.is_none() || bounces >= self.max_depth {

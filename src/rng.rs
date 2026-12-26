@@ -32,3 +32,9 @@ impl RngGen {
         out
     }
 }
+
+impl Default for RngGen {
+    fn default() -> Self {
+        Self::new()
+    }
+}

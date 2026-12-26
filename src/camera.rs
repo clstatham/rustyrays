@@ -5,7 +5,6 @@ use crate::{common::*, ASPECT_RATIO, HEIGHT, WIDTH};
 
 pub struct SimpleCamera {
     pub fov: F,
-    // pub origin: Point3,
     lookat: Transform,
 }
 

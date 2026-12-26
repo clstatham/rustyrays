@@ -23,21 +23,7 @@ impl VisibilityTester {
     }
 
     /// TODO: implement for translucent materials
-    pub fn transmittance(&self, scene: &Scene) -> Color3 {
-        // let mut ray = self.p0.spawn_ray_to(&self.p1);
-        // let mut tr = color3(1.0,1.0,1.0);
-        // loop { // TODO: this might need fixing
-        //     if let Some(inter) = scene.intersect(&mut ray) {
-        //         if let Some(prim) = inter.primitive {
-        //             if let Some(_) = prim.material {
-        //                 return black();
-        //             }
-        //         }
-        //         ray = inter.spawn_ray_to(&&self.p1);
-        //     } else {
-        //         return tr;
-        //     }
-        // }
+    pub fn transmittance(&self, _scene: &Scene) -> Color3 {
         black()
     }
 }
@@ -54,13 +40,16 @@ pub trait Light {
         1
     }
     fn light_to_world(&self) -> Transform;
+    #[allow(unused_variables)]
     fn maybe_set_bounds(&mut self, world_bounds: &AABB3) {}
     fn sample_li(&self, inter: Arc<Interaction>, u: Point2) -> Option<LiResult>;
+    #[allow(unused_variables)]
     fn pdf_li(&self, inter: &Interaction, w: &Vec3) -> F {
         0.0
     }
     fn power(&self) -> Color3;
     fn brightness(&self) -> F;
+    #[allow(unused_variables)]
     fn le(&self, ray: &Ray) -> Color3 {
         black()
     }
@@ -89,7 +78,7 @@ impl Light for PointLight {
         self.light_to_world
     }
 
-    fn sample_li(&self, inter: Arc<Interaction>, u: Point2) -> Option<LiResult> {
+    fn sample_li(&self, inter: Arc<Interaction>, _u: Point2) -> Option<LiResult> {
         let wi = (self.position - inter.p).normalize();
         let pdf = 1.0;
         let vis = VisibilityTester {
@@ -136,8 +125,7 @@ impl Light for ConstantInfiniteLight {
         self.light_to_world
     }
 
-    fn le(&self, ray: &Ray) -> Color3 {
-        // let w = self.light_to_world.ivec(ray.d).normalize();
+    fn le(&self, _ray: &Ray) -> Color3 {
         self.intensity
     }
 
@@ -145,11 +133,6 @@ impl Light for ConstantInfiniteLight {
         let sphere = world_bounds.bounding_sphere();
         self.world_center = Some(sphere.0);
         self.world_radius = Some(sphere.1);
-        // ConstantInfiniteLight {
-        //     world_center: Some(sphere.0),
-        //     world_radius: Some(sphere.1),
-        //     ..*self
-        // }
     }
 
     fn power(&self) -> Color3 {
@@ -182,12 +165,12 @@ impl Light for ConstantInfiniteLight {
                     sin_theta * sin_phi,
                     cos_theta,
                 ));
-                let pdf;
-                if sin_theta == 0.0 {
-                    pdf = 0.0
+
+                let pdf = if sin_theta == 0.0 {
+                    0.0
                 } else {
-                    pdf = map_pdf / (2.0 * PI * PI * sin_theta);
-                }
+                    map_pdf / (2.0 * PI * PI * sin_theta)
+                };
                 let vis = VisibilityTester {
                     p0: inter.clone(),
                     p1: Arc::new(Interaction::new_general(
@@ -209,7 +192,7 @@ impl Light for ConstantInfiniteLight {
         }
     }
 
-    fn pdf_li(&self, inter: &Interaction, w: &Vec3) -> F {
+    fn pdf_li(&self, _inter: &Interaction, w: &Vec3) -> F {
         let wi = self.light_to_world.ivec(w);
         let theta = spherical_theta(&wi);
         let phi = spherical_phi(&wi);

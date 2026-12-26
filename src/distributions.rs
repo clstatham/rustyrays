@@ -36,22 +36,6 @@ impl Distribution1D {
         self.func.len()
     }
 
-    pub fn sample_discrete(&self, u: F) -> Option<(F, F)> {
-        self.cdf
-            .iter()
-            .enumerate()
-            .find(|(_, x)| **x <= u)
-            .map(|(offset, _)| {
-                (
-                    self.func[offset] / (self.func_int / self.count() as F),
-                    (u - self.cdf[offset]) / (self.cdf[offset + 1] - self.cdf[offset]),
-                )
-            })
-    }
-    pub fn discrete_pdf(&self, index: S) -> F {
-        self.func[index] / (self.func_int * self.count() as F)
-    }
-
     pub fn sample_continuous(&self, u: F) -> Option<(F, F, S)> {
         if let Some((offset, _)) = self.cdf.iter().enumerate().find(|(_, x)| **x <= u) {
             let mut du = u - self.cdf[offset];

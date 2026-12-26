@@ -10,7 +10,7 @@ pub struct ConstantValue {
 }
 
 impl ScalarTexture for ConstantValue {
-    fn eval(&self, inter: &Interaction) -> F {
+    fn eval(&self, _inter: &Interaction) -> F {
         self.val
     }
 }
@@ -24,7 +24,7 @@ pub struct SolidColor {
 }
 
 impl ColorTexture for SolidColor {
-    fn eval(&self, inter: &Interaction) -> Color3 {
+    fn eval(&self, _inter: &Interaction) -> Color3 {
         self.color
     }
 }

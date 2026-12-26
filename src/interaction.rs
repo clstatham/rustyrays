@@ -14,8 +14,6 @@ pub struct Shading {
     pub n: Normal3,
     pub dpdu: Vec3,
     pub dpdv: Vec3,
-    // pub dndu: Normal3,
-    // pub dndv: Normal3,
 }
 
 // #[derive(Debug)]
@@ -23,25 +21,19 @@ pub struct Shading {
 pub struct Interaction {
     pub p: Point3,
     pub time: F,
-    // pub p_error: Vec3,
     pub wo: Option<Vec3>,
     pub n: Option<Normal3>,
 
     pub uv: Option<Point2>,
     pub dpdu: Option<Vec3>,
     pub dpdv: Option<Vec3>,
-    // pub dndu: Normal3,
-    // pub dndv: Normal3,
     pub shading: Option<Shading>,
 
     pub primitive: Option<Arc<Primitive>>,
     pub bsdf: Option<Bsdf>,
-    // pub medium_interface: MediumInterface,
 }
 
 impl Interaction {
-    // pub fn is_surface_interaction(self) -> bool { self.n != Normal3::default() }
-
     pub fn new(
         p: Point3,
         wo: Vec3,
@@ -51,7 +43,6 @@ impl Interaction {
         time: F,
         primitive: Option<Arc<Primitive>>,
         bsdf: Option<Bsdf>,
-        // medium_interface: MediumInterface,
     ) -> Self {
         let n = dpdu.cross(&dpdv).normalize();
         let mut out = Self {
@@ -61,18 +52,12 @@ impl Interaction {
             n: Some(n),
             dpdu: Some(dpdu),
             dpdv: Some(dpdv),
-            // dndu,
-            // dndv,
             time,
             shading: Some(Shading { n, dpdu, dpdv }),
             primitive,
             bsdf,
-            // medium_interface,
-            // shape,
         };
         out.create_bsdf();
-
-        // out.set_shading_geometry(dpdu, dpdv, false); // TODO: get actual authoritative value
         out
     }
 
@@ -87,7 +72,6 @@ impl Interaction {
         n: Normal3,
         time: F,
         primitive: Option<Arc<Primitive>>,
-        // medium_interface: MediumInterface,
     ) -> Self {
         let mut out = Self {
             p,
@@ -97,7 +81,6 @@ impl Interaction {
             dpdu: None,
             dpdv: None,
             time,
-            // shape,
             primitive,
             shading: Some(Shading {
                 n,
@@ -105,15 +88,10 @@ impl Interaction {
                 dpdv: vec3(0.0, 0.0, 0.0),
             }),
             bsdf: None,
-            // medium_interface,
         };
         out.create_bsdf();
         out
     }
-
-    // pub fn le(&self, dir: &Vec3) -> Color3 {
-    //     // if dir.dot(self.n.unwrap()) > 0.0 { self.primitive.unwrap().material.}
-    // }
 
     pub fn new_general(p: Point3, time: F) -> Self {
         Self {
@@ -127,7 +105,6 @@ impl Interaction {
             shading: None,
             primitive: None,
             bsdf: None,
-            // medium_interface: MediumInterface::new_empty(),
         }
     }
 
@@ -139,31 +116,16 @@ impl Interaction {
 
     pub fn scatter(&mut self, ray: &mut Ray, rng: &RngGen) {
         ray.origin = self.p;
-        // ray.direction = self.bsdf.unwrap().sample_f(&self.p, &rng.uniform_sample_point2(), BXDF_ALL).unwrap();
         if let Some(primitive) = self.primitive.clone() {
             primitive.scatter(self, rng);
         }
     }
-
-    // fn set_shading_geometry(&mut self, dpdus: Vec3, dpdvs: Vec3, authoritative: bool) {
-    //     self.shading.n = dpdus.cross(&dpdvs).normalize();
-    //     if authoritative {
-    //         self.n = glm::faceforward(&self.n, &self.shading.n, &self.n);
-    //     } else {
-    //         self.shading.n = glm::faceforward(&self.shading.n, &self.n, &self.shading.n);
-    //     }
-    //     self.shading.dpdu = dpdus;
-    //     self.shading.dpdv = dpdvs;
-    //     // self.shading.dndu = dndus;
-    //     // self.shading.dndv = dndvs;
-    // }
 
     pub fn spawn_ray_to_point(&self, p: &Point3) -> Ray {
         Ray::new_non_differential(self.p, p - self.p, 0.0001, 0.9999, 0.0)
     }
 
     pub fn spawn_ray_to(&self, other: &Interaction) -> Ray {
-        // let w = other.p-self.p;
         self.spawn_ray_to_point(&other.p)
     }
 

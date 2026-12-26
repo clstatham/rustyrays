@@ -27,7 +27,7 @@ impl PhaseFunction for HenyeyGreenstein {
         phase_hg(wo.dot(wi), self.g)
     }
 
-    fn sample_p(&self, wo: &Vec3, u: &Point2) -> (Vec3, F) {
+    fn sample_p(&self, _wo: &Vec3, _u: &Point2) -> (Vec3, F) {
         todo!()
     }
 }
@@ -56,18 +56,8 @@ impl MediumInterface {
             outside: None,
         }
     }
-
-    // pub fn is_transition(&self) -> bool {
-    //     if let Some(ref inside) = self.inside {
-    //         if let Some(ref outside) = self.outside {
-    //             !Arc::ptr_eq(inside, outside)
-    //         }
-    //         else { false }
-    //     } else { false }
-    // }
 }
 
 pub trait Medium {
     fn transmittance(&self, ray: &Ray, rng: &RngGen) -> Color3;
-    // fn sample(&self, ray: &ray, rng: &RngGen) ->
 }

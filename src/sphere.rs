@@ -12,9 +12,6 @@ use crate::vector::*;
 pub struct Sphere {
     shape_data: ShapeData,
     radius: F,
-    // z_min: F,
-    // z_max: F,
-    // phi_max: F,
 }
 
 impl Sphere {
@@ -32,11 +29,6 @@ impl Sphere {
                 medium_interface,
             },
             radius,
-            // z_min: z_min.min(z_max).clamp(-radius, radius),
-            // z_max: z_min.max(z_max).clamp(-radius, radius),
-            // theta_min: (z_min / radius).clamp(-1.0, 1.0).acos(),
-            // theta_max: (z_max / radius).clamp(-1.0, 1.0).acos(),
-            // phi_max: phi_max.clamp(0.0, 2.0 * PI),
         }
     }
 }
@@ -53,8 +45,7 @@ impl Shape for Sphere {
         )
     }
 
-    fn intersect(&self, ray: &mut Ray, test_alpha_texture: bool) -> Option<Interaction> {
-        // let mut ray = self.shape_data.obj_to_world.iray(r);
+    fn intersect(&self, ray: &mut Ray, _test_alpha_texture: bool) -> Option<Interaction> {
         let time = ray.time;
         let a = ray.direction.magnitude_squared();
         let b = 2.0 * ray.direction.dot(&ray.origin);
@@ -75,7 +66,6 @@ impl Shape for Sphere {
         if p.x == 0.0 && p.y == 0.0 {
             p.x = 1e-5 * self.radius;
         }
-        let n = normal3(p.x, p.y, p.z);
         let theta = F::acos((p.z / self.radius).clamp(-1.0, 1.0));
 
         let inv_z = 1.0 / F::sqrt(p.x * p.x + p.y * p.y);
@@ -88,9 +78,7 @@ impl Shape for Sphere {
         let v = theta / PI;
         let dpdu = vec3(-2.0 * PI * p.y, 2.0 * PI * p.x, 0.0);
         let dpdv = vec3(p.z * cos_phi, p.z * sin_phi, -self.radius * theta.sin()) * PI;
-        // let mi;
-        // if self.shape_data.medium_interface.is_transition() { mi = self.shape_data.medium_interface; }
-        // else { mi = MediumInterface::new_non_transition(ray.medium) }
+
         Some(Interaction::new(
             p,
             -ray.direction,
@@ -108,9 +96,7 @@ impl Shape for Sphere {
         4.0 * self.radius * self.radius * PI
     }
 
-    fn intersect_p(&self, ray: &Ray, test_alpha_texture: bool) -> bool {
-        // let ray = &self.shape_data.obj_to_world.iray(r);
-        // let time = ray.time;
+    fn intersect_p(&self, ray: &Ray, _test_alpha_texture: bool) -> bool {
         let a = ray.direction.magnitude_squared();
         let b = 2.0 * ray.direction.dot(&ray.origin);
         let c = ray.origin.magnitude_squared() - self.radius * self.radius;

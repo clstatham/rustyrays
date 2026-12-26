@@ -70,39 +70,22 @@ impl Bxdf for LambertianReflection {
     }
     fn rho_2samples(
         &self,
-        n_samples: S,
-        samples1: &[Point2],
-        samples2: &[Point2],
+        _n_samples: S,
+        _samples1: &[Point2],
+        _samples2: &[Point2],
     ) -> Option<Color3> {
         Some(self.r)
     }
-    fn rho(&self, n_samples: S, wo: &Vec3, samples: &[Point2]) -> Option<Color3> {
+    fn rho(&self, _n_samples: S, _wo: &Vec3, _samples: &[Point2]) -> Option<Color3> {
         Some(self.r)
     }
-    fn f(&self, wo: &Vec3, wi: &Vec3) -> Option<Color3> {
+    fn f(&self, _wo: &Vec3, _wi: &Vec3) -> Option<Color3> {
         Some(self.r / PI)
     }
 }
-
-// impl BitAnd for dyn BXDF {
-//     type Output = BXDFType;
-
-//     fn bitand(self, rhs: Self) -> Self::Output {
-//         self.bxdf_type() & rhs.bxdf_type()
-//     }
-// }
-
 #[derive(Clone)]
 pub struct Bsdf {
-    // shape: Arc<dyn Shape>,
-    // material: Arc<'a dyn& (BSDFMaterial + 'a)>,
-    // pub materials: Vec<Arc<dyn Material>>,
-    // pub material: Arc<dyn Material>,
     pub bxdfs: Vec<Arc<dyn Bxdf + Send + Sync>>,
-    // pub wo: Vec3,
-    // pub wi: Vec3,
-    // pub attenuation: Color3,
-    // pub pdf_value: F,
     ss: Vec3,
     ns: Vec3,
     ng: Vec3,
@@ -172,15 +155,13 @@ impl Bsdf {
                 matching_comps += 1;
             }
         }
-        let comp;
-        if matching_comps == 0 {
-            comp = 0;
+
+        let comp = if matching_comps == 0 {
+            0
         } else {
-            comp = ((u.x * matching_comps as F).floor() as I).min(matching_comps - 1);
-        }
+            ((u.x * matching_comps as F).floor() as I).min(matching_comps - 1)
+        };
         let bxdf = &self.bxdfs[comp as S];
-        // let u_remapped = point2(u[0] * matching_comps as F - comp as F, u[1]);
-        // let
         bxdf.sample_f(wo, u)
     }
 
@@ -197,11 +178,7 @@ impl Bsdf {
 }
 
 pub trait Material {
-    fn calculate_bsdf(
-        &self,
-        inter: &mut Interaction,
-        // rng: &RngGen,
-    );
+    fn calculate_bsdf(&self, inter: &mut Interaction);
     fn scattering_pdf(&self, _ray: &Ray, _inter: &Interaction) -> F;
 }
 
@@ -213,31 +190,14 @@ pub struct Matte {
 }
 
 impl Material for Matte {
-    fn calculate_bsdf(
-        &self,
-        inter: &mut Interaction,
-        // rng: &RngGen,
-    ) {
-        // let d = Distribution1D::cosine_sample_hemisphere(&point2(rng.sample_0_1(), rng.sample_0_1()));
-        // let onb = ONB::new_from_w(&inter.n);
-        // let new_d = onb.local(&d);
-        // ray.direction = new_d;
-        // let cosine = new_d.dot(&onb.w());
-
+    fn calculate_bsdf(&self, inter: &mut Interaction) {
         let r = self.kd.eval(inter);
-        // let adjusted_direction = vec3(d.x*inter.n.x, d.y*inter.n.y, d.z*inter.n.z);
-        // let mut bxdfs: Vec<Arc<dyn Bxdf>> = vec![];
         if r != black() {
-            match &self.sigma {
-                Some(sigma) => {
-                    let sig = sigma.eval(inter).clamp(0.0, 90.0);
-                    if sig == 0.0 {
-                        inter.add_bxdf(Arc::new(LambertianReflection::new(r)));
-                    } else {
-                        // interacted_materials.push(Arc::new(OrenNayar::new(r, sig)));
-                    }
+            if let Some(sigma) = &self.sigma {
+                let sig = sigma.eval(inter).clamp(0.0, 90.0);
+                if sig == 0.0 {
+                    inter.add_bxdf(Arc::new(LambertianReflection::new(r)));
                 }
-                None => {}
             }
         }
     }
