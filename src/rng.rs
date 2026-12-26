@@ -1,6 +1,6 @@
 use rand_distr::{Distribution, Uniform};
 
-use crate::common::{F, S};
+use crate::common::F;
 use crate::vector::*;
 
 pub struct RngGen {
@@ -24,7 +24,7 @@ impl RngGen {
         point2(self.sample_0_1(), self.sample_0_1())
     }
 
-    pub fn get_2d_array(&self, n: S) -> Vec<Point2> {
+    pub fn get_2d_array(&self, n: usize) -> Vec<Point2> {
         let mut out = vec![];
         for _ in 0..n {
             out.push(self.uniform_sample_point2())

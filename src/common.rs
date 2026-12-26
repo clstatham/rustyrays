@@ -2,8 +2,6 @@ use std::mem::swap;
 
 pub type F = f64;
 pub const PI: F = std::f64::consts::PI;
-pub type I = i64;
-pub type S = usize;
 
 pub fn quadratic(a: F, b: F, c: F) -> Option<(F, F)> {
     let discrim = b * b - 4.0 * a * c;
@@ -25,6 +23,6 @@ pub fn quadratic(a: F, b: F, c: F) -> Option<(F, F)> {
     Some((t0, t1))
 }
 
-pub fn deg2rad(deg: F) -> F {
+pub const fn deg2rad(deg: F) -> F {
     deg / 180.0 * PI
 }

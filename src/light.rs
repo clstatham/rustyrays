@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::{
     aabb::AABB3,
     color::{Color3, black, color3},
-    common::{F, PI, S},
+    common::{F, PI},
     distributions::Distribution2D,
     interaction::Interaction,
     ray::Ray,
@@ -36,7 +36,7 @@ pub struct LiResult {
 }
 
 pub trait Light {
-    fn num_samples(&self) -> S {
+    fn num_samples(&self) -> usize {
         1
     }
     fn light_to_world(&self) -> Transform;

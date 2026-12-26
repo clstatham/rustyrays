@@ -44,10 +44,10 @@ pub trait Bxdf {
         let pdf = self.pdf(wo, &wi);
         self.f(wo, &wi).map(|col| (col, pdf, wi, self.bxdf_type()))
     }
-    fn rho(&self, n_samples: S, wo: &Vec3, samples: &[Point2]) -> Option<Color3>;
+    fn rho(&self, n_samples: usize, wo: &Vec3, samples: &[Point2]) -> Option<Color3>;
     fn rho_2samples(
         &self,
-        n_samples: S,
+        n_samples: usize,
         samples1: &[Point2],
         samples2: &[Point2],
     ) -> Option<Color3>;
@@ -69,13 +69,13 @@ impl Bxdf for LambertianReflection {
     }
     fn rho_2samples(
         &self,
-        _n_samples: S,
+        _n_samples: usize,
         _samples1: &[Point2],
         _samples2: &[Point2],
     ) -> Option<Color3> {
         Some(self.r)
     }
-    fn rho(&self, _n_samples: S, _wo: &Vec3, _samples: &[Point2]) -> Option<Color3> {
+    fn rho(&self, _n_samples: usize, _wo: &Vec3, _samples: &[Point2]) -> Option<Color3> {
         Some(self.r)
     }
     fn f(&self, _wo: &Vec3, _wi: &Vec3) -> Option<Color3> {
@@ -162,9 +162,9 @@ impl Bsdf {
         let comp = if matching_comps == 0 {
             0
         } else {
-            ((u.x * matching_comps as F).floor() as I).min(matching_comps - 1)
+            ((u.x * matching_comps as F).floor() as i64).min(matching_comps - 1)
         };
-        let bxdf = &self.bxdfs[comp as S];
+        let bxdf = &self.bxdfs[comp as usize];
         let (f, pdf, wi, typ) = bxdf.sample_f(&wo, u)?;
         if pdf == 0.0 || wi.z == 0.0 {
             return None;

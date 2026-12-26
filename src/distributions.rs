@@ -10,7 +10,7 @@ pub struct Distribution1D {
 }
 
 impl Distribution1D {
-    pub fn new(f: &[F], n: S) -> Self {
+    pub fn new(f: &[F], n: usize) -> Self {
         let func = Vec::<F>::from(f);
         let mut cdf = vec![0.0];
         for i in 1..n + 1 {
@@ -32,11 +32,11 @@ impl Distribution1D {
             func_int,
         }
     }
-    pub fn count(&self) -> S {
+    pub fn count(&self) -> usize {
         self.func.len()
     }
 
-    pub fn sample_continuous(&self, u: F) -> Option<(F, F, S)> {
+    pub fn sample_continuous(&self, u: F) -> Option<(F, F, usize)> {
         if let Some((offset, _)) = self.cdf.iter().enumerate().find(|(_, x)| **x <= u) {
             let mut du = u - self.cdf[offset];
             if self.cdf[offset + 1] - self.cdf[offset] > 0.0 {
@@ -140,16 +140,16 @@ impl Distribution2D {
     }
 
     pub fn pdf(&self, p: Point2) -> F {
-        let iu = I::clamp(
-            (p[0] * self.p_conditional_v[0].count() as F) as I,
+        let iu = i64::clamp(
+            (p[0] * self.p_conditional_v[0].count() as F) as i64,
             0,
-            self.p_conditional_v[0].count() as I - 1,
-        ) as S;
-        let iv = I::clamp(
-            (p[1] * self.p_marginal.count() as F) as I,
+            self.p_conditional_v[0].count() as i64 - 1,
+        ) as usize;
+        let iv = i64::clamp(
+            (p[1] * self.p_marginal.count() as F) as i64,
             0,
-            self.p_marginal.count() as I - 1,
-        ) as S;
+            self.p_marginal.count() as i64 - 1,
+        ) as usize;
         self.p_conditional_v[iv].func[iu] / self.p_marginal.func_int
     }
 }

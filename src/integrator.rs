@@ -5,7 +5,7 @@ use rand::prelude::IteratorRandom;
 use crate::{
     camera::SimpleCamera,
     color::{Color3, black, color3},
-    common::{F, S},
+    common::F,
     interaction::Interaction,
     light::Light,
     material::{BXDF_ALL, BXDF_SPECULAR},
@@ -18,10 +18,10 @@ use crate::{
 pub trait Integrator {
     #[allow(unused_variables)]
     fn preprocess(&mut self, scene: &Scene, cam: &SimpleCamera) {}
-    fn li(&self, ray: &mut Ray, scene: &Scene, depth: S, rng: &RngGen) -> Color3;
+    fn li(&self, ray: &mut Ray, scene: &Scene, depth: usize, rng: &RngGen) -> Color3;
 }
 
-pub fn power_heuristic(nf: S, f_pdf: F, ng: S, g_pdf: F) -> F {
+pub fn power_heuristic(nf: usize, f_pdf: F, ng: usize, g_pdf: F) -> F {
     let f = nf as F * f_pdf;
     let g = ng as F * g_pdf;
     (f * f) / (f * f + g * g)
@@ -90,7 +90,7 @@ pub fn estimate_direct(
 pub fn uniform_sample_all_lights(
     inter: &Interaction,
     scene: &Scene,
-    n_light_samples: Vec<S>,
+    n_light_samples: Vec<usize>,
     rng: &RngGen,
 ) -> Color3 {
     let mut out_color = black();
@@ -131,7 +131,7 @@ pub enum LightStrategy {
 
 pub struct DirectLightingIntegrator {
     strategy: LightStrategy,
-    n_light_samples: Vec<S>,
+    n_light_samples: Vec<usize>,
 }
 
 impl DirectLightingIntegrator {
@@ -152,7 +152,7 @@ impl Integrator for DirectLightingIntegrator {
         }
     }
 
-    fn li(&self, ray: &mut Ray, scene: &Scene, _depth: S, rng: &RngGen) -> Color3 {
+    fn li(&self, ray: &mut Ray, scene: &Scene, _depth: usize, rng: &RngGen) -> Color3 {
         let mut out_color = black();
         if let Some(inter) = scene.intersect(ray) {
             if self.strategy == LightStrategy::UniformSampleAll {
@@ -169,17 +169,17 @@ impl Integrator for DirectLightingIntegrator {
 }
 
 pub struct PathIntegrator {
-    max_depth: S,
+    max_depth: usize,
 }
 
 impl PathIntegrator {
-    pub fn new(max_depth: S) -> Self {
+    pub fn new(max_depth: usize) -> Self {
         Self { max_depth }
     }
 }
 
 impl Integrator for PathIntegrator {
-    fn li(&self, original_ray: &mut Ray, scene: &Scene, _depth: S, rng: &RngGen) -> Color3 {
+    fn li(&self, original_ray: &mut Ray, scene: &Scene, _depth: usize, rng: &RngGen) -> Color3 {
         let mut out_color = black();
         let mut ray = original_ray.to_owned();
         let mut beta = color3(1.0, 1.0, 1.0);

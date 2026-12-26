@@ -49,8 +49,8 @@ use color::*;
 use common::*;
 use vector::*;
 
-const WIDTH: S = 640;
-const HEIGHT: S = 400;
+const WIDTH: usize = 640;
+const HEIGHT: usize = 400;
 const ASPECT_RATIO: F = (WIDTH as F) / (HEIGHT as F);
 
 struct World
@@ -61,12 +61,17 @@ where
     pub cam: SimpleCamera,
     pub integrator: PathIntegrator,
     // max_depth: S,
-    samples_per_pixel: S,
+    samples_per_pixel: usize,
     rng: RngGen,
 }
 
 impl World {
-    pub fn new(scene: Scene, cam: SimpleCamera, max_depth: S, samples_per_pixel: S) -> Self {
+    pub fn new(
+        scene: Scene,
+        cam: SimpleCamera,
+        max_depth: usize,
+        samples_per_pixel: usize,
+    ) -> Self {
         Self {
             scene,
             cam,
@@ -82,7 +87,7 @@ impl World {
         self.integrator.preprocess(&self.scene, &self.cam);
     }
 
-    pub fn render_pixel(&self, x: S, y: S) -> Color3 {
+    pub fn render_pixel(&self, x: usize, y: usize) -> Color3 {
         let mut out_col = black();
         for _ in 0..self.samples_per_pixel {
             let mut ray = self.cam.get_ray(point2(
@@ -209,8 +214,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .enumerate()
                     .for_each(|(pixel_idx, pixel)| {
                         let i = chunk_offset + pixel_idx;
-                        let x = i % WIDTH as S;
-                        let y = i / WIDTH as S;
+                        let x = i % WIDTH;
+                        let y = i / WIDTH;
                         let rendered_pixel = world.render_pixel(x, y);
                         let rendered_pixel = color_to_pixel(rendered_pixel, 0.40);
                         pixel[..4].copy_from_slice(&rendered_pixel[..4]);
