@@ -1,4 +1,3 @@
-use crate::common::*;
 use crate::vector::*;
 
 /// A simulated ray of light.
@@ -7,9 +6,9 @@ pub struct Ray {
     pub origin: Point3,
     pub direction: Vec3,
 
-    pub t_min: F,
-    pub t_max: F,
-    pub time: F,
+    pub t_min: f64,
+    pub t_max: f64,
+    pub time: f64,
 
     pub has_differentials: bool,
     pub rx_origin: Option<Point3>,
@@ -21,10 +20,10 @@ pub struct Ray {
 impl Default for Ray {
     fn default() -> Self {
         Self {
-            origin: point3(0.0, 0.0, 0.0),
-            direction: Vec3::zeros(),
+            origin: Point3::new(0.0, 0.0, 0.0),
+            direction: Vec3::ZERO,
             t_min: 0.0,
-            t_max: F::INFINITY,
+            t_max: f64::INFINITY,
             time: 0.0,
 
             has_differentials: false,
@@ -40,9 +39,9 @@ impl Ray {
     pub fn new_non_differential(
         origin: Point3,
         direction: Vec3,
-        t_min: F,
-        t_max: F,
-        time: F,
+        t_min: f64,
+        t_max: f64,
+        time: f64,
     ) -> Self {
         Self {
             origin,
@@ -56,11 +55,11 @@ impl Ray {
     }
 
     /// Computes the location given a distance along the ray.
-    pub fn at(self, t: F) -> Point3 {
+    pub fn at(self, t: f64) -> Point3 {
         self.origin + self.direction * t
     }
 
-    pub fn scale_differentials(self, s: F) -> Option<Ray> {
+    pub fn scale_differentials(self, s: f64) -> Option<Ray> {
         if !self.has_differentials {
             return None;
         }

@@ -1,16 +1,15 @@
 use crate::color::Color3;
-use crate::common::*;
 use crate::interaction::Interaction;
 pub trait ScalarTexture {
-    fn eval(&self, inter: &Interaction) -> F;
+    fn eval(&self, inter: &Interaction) -> f64;
 }
 
 pub struct ConstantValue {
-    pub val: F,
+    pub val: f64,
 }
 
 impl ScalarTexture for ConstantValue {
-    fn eval(&self, _inter: &Interaction) -> F {
+    fn eval(&self, _inter: &Interaction) -> f64 {
         self.val
     }
 }

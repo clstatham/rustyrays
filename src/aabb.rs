@@ -2,7 +2,7 @@ use std::ops::Add;
 
 extern crate nalgebra as na;
 extern crate nalgebra_glm as glm;
-use crate::common::*;
+
 use crate::vector::*;
 
 /// An axis aligned bounding box.
@@ -15,40 +15,54 @@ pub struct AABB3 {
 impl AABB3 {
     pub fn new(p1: Point3, p2: Point3) -> Self {
         Self {
-            p_min: point3(p1.x.min(p2.x), p1.y.min(p2.y), p1.z.min(p2.z)),
-            p_max: point3(p1.x.max(p2.x), p1.y.max(p2.y), p1.z.max(p2.z)),
+            p_min: {
+                let x = p1.x.min(p2.x);
+                let y = p1.y.min(p2.y);
+                let z = p1.z.min(p2.z);
+                Point3::new(x, y, z)
+            },
+            p_max: {
+                let x = p1.x.max(p2.x);
+                let y = p1.y.max(p2.y);
+                let z = p1.z.max(p2.z);
+                Point3::new(x, y, z)
+            },
         }
     }
 
     /// Constructs a new AABB containing both the AABB and the given point.
     pub fn union(self, p: Point3) -> AABB3 {
         AABB3 {
-            p_min: point3(
-                self.p_min.x.min(p.x),
-                self.p_min.y.min(p.y),
-                self.p_min.z.min(p.z),
-            ),
-            p_max: point3(
-                self.p_max.x.max(p.x),
-                self.p_max.y.max(p.y),
-                self.p_max.z.max(p.z),
-            ),
+            p_min: {
+                let x = self.p_min.x.min(p.x);
+                let y = self.p_min.y.min(p.y);
+                let z = self.p_min.z.min(p.z);
+                Point3::new(x, y, z)
+            },
+            p_max: {
+                let x = self.p_max.x.max(p.x);
+                let y = self.p_max.y.max(p.y);
+                let z = self.p_max.z.max(p.z);
+                Point3::new(x, y, z)
+            },
         }
     }
 
     /// Constructs a new AABB containing both AABBs.
     pub fn combine(self, other: AABB3) -> AABB3 {
         AABB3 {
-            p_min: point3(
-                self.p_min.x.min(other.p_min.x),
-                self.p_min.y.min(other.p_min.y),
-                self.p_min.z.min(other.p_min.z),
-            ),
-            p_max: point3(
-                self.p_max.x.max(other.p_max.x),
-                self.p_max.y.max(other.p_max.y),
-                self.p_max.z.max(other.p_max.z),
-            ),
+            p_min: {
+                let x = self.p_min.x.min(other.p_min.x);
+                let y = self.p_min.y.min(other.p_min.y);
+                let z = self.p_min.z.min(other.p_min.z);
+                Point3::new(x, y, z)
+            },
+            p_max: {
+                let x = self.p_max.x.max(other.p_max.x);
+                let y = self.p_max.y.max(other.p_max.y);
+                let z = self.p_max.z.max(other.p_max.z);
+                Point3::new(x, y, z)
+            },
         }
     }
 
@@ -63,10 +77,10 @@ impl AABB3 {
     }
 
     /// Returns the centerpoint and radius of a sphere that would fully contain this AABB.
-    pub fn bounding_sphere(self) -> (Point3, F) {
+    pub fn bounding_sphere(self) -> (Point3, f64) {
         let center = (self.p_min.add(self.p_max)) / 2.0;
         let radius = if self.inside(center) {
-            distance3d(&center, &self.p_max)
+            center.distance(self.p_max)
         } else {
             0.0
         };
@@ -78,8 +92,18 @@ impl Default for AABB3 {
     /// Constructs an empty AABB3.
     fn default() -> Self {
         Self {
-            p_min: point3(F::INFINITY, F::INFINITY, F::INFINITY),
-            p_max: point3(-F::INFINITY, -F::INFINITY, -F::INFINITY),
+            p_min: {
+                let x = f64::INFINITY;
+                let y = f64::INFINITY;
+                let z = f64::INFINITY;
+                Point3::new(x, y, z)
+            },
+            p_max: {
+                let x = -f64::INFINITY;
+                let y = -f64::INFINITY;
+                let z = -f64::INFINITY;
+                Point3::new(x, y, z)
+            },
         }
     }
 }

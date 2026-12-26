@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use crate::aabb::AABB3;
-use crate::common::*;
 use crate::interaction::Interaction;
 use crate::light::Light;
 use crate::material::*;
 use crate::ray::Ray;
 use crate::rng::RngGen;
 use crate::shape::*;
+use crate::vector::Point2;
 
 #[derive(Clone)]
 pub struct Primitive {
@@ -66,15 +66,15 @@ impl Shape for Primitive {
             .faabb(&self.shape.object_bound())
     }
 
-    fn area(&self) -> F {
+    fn area(&self) -> f64 {
         self.shape.area()
     }
 
-    fn sample_u(&self, u: &crate::vector::Point2) -> Interaction {
+    fn sample_u(&self, u: Point2) -> Interaction {
         self.shape.sample_u(u)
     }
 
-    fn sample_inter(&self, inter: &Interaction, u: &crate::vector::Point2) -> Interaction {
+    fn sample_inter(&self, inter: &Interaction, u: Point2) -> Interaction {
         self.shape.sample_inter(inter, u)
     }
 }

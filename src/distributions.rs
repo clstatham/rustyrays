@@ -1,25 +1,24 @@
-use crate::{
-    common::*,
-    vector::{Point2, Vec3, point2, vec3},
-};
+use std::f64::consts::PI;
+
+use crate::vector::{Point2, Vec3};
 
 pub struct Distribution1D {
-    pub func: Vec<F>,
-    pub cdf: Vec<F>,
-    pub func_int: F,
+    pub func: Vec<f64>,
+    pub cdf: Vec<f64>,
+    pub func_int: f64,
 }
 
 impl Distribution1D {
-    pub fn new(f: &[F], n: usize) -> Self {
-        let func = Vec::<F>::from(f);
+    pub fn new(f: &[f64], n: usize) -> Self {
+        let func = Vec::<f64>::from(f);
         let mut cdf = vec![0.0];
         for i in 1..n + 1 {
-            cdf.push(cdf[cdf.len() - 1] + func[i - 1] / n as F);
+            cdf.push(cdf[cdf.len() - 1] + func[i - 1] / n as f64);
         }
         let func_int = cdf[n];
         if func_int == 0.0 {
             for i in 1..n + 1 {
-                cdf[i] = i as F / n as F;
+                cdf[i] = i as f64 / n as f64;
             }
         } else {
             for i in 1..n + 1 {
@@ -36,54 +35,70 @@ impl Distribution1D {
         self.func.len()
     }
 
-    pub fn sample_continuous(&self, u: F) -> Option<(F, F, usize)> {
+    pub fn sample_continuous(&self, u: f64) -> Option<(f64, f64, usize)> {
         if let Some((offset, _)) = self.cdf.iter().enumerate().find(|(_, x)| **x <= u) {
             let mut du = u - self.cdf[offset];
             if self.cdf[offset + 1] - self.cdf[offset] > 0.0 {
                 du /= self.cdf[offset + 1] - self.cdf[offset];
             }
             let pdf = self.func[offset] / self.func_int;
-            Some(((offset as F + du) / self.count() as F, pdf, offset))
+            Some(((offset as f64 + du) / self.count() as f64, pdf, offset))
         } else {
             None
         }
     }
 
-    pub fn uniform_sample_hemisphere(u: &Point2) -> Vec3 {
+    pub fn uniform_sample_hemisphere(u: Point2) -> Vec3 {
         let z = u.x;
-        let r = F::sqrt(F::max(0.0, 1.0 - z * z));
+        let r = f64::max(0.0, 1.0 - z * z).sqrt();
         let phi = 2.0 * PI * u.y;
-        vec3(r * phi.cos(), r * phi.sin(), z)
+        {
+            let x = r * phi.cos();
+            let y = r * phi.sin();
+            Vec3::new(x, y, z)
+        }
     }
-    pub fn uniform_hemisphere_pdf() -> F {
+    pub fn uniform_hemisphere_pdf() -> f64 {
         1.0 / (2.0 * PI)
     }
 
-    pub fn uniform_sample_sphere(u: &Point2) -> Vec3 {
+    pub fn uniform_sample_sphere(u: Point2) -> Vec3 {
         let z = 1.0 - 2.0 * u.x;
-        let r = F::sqrt(F::max(0.0, 1.0 - z * z));
+        let r = f64::max(0.0, 1.0 - z * z).sqrt();
         let phi = 2.0 * PI * u.y;
-        vec3(r * phi.cos(), r * phi.sin(), z)
+        {
+            let x = r * phi.cos();
+            let y = r * phi.sin();
+            Vec3::new(x, y, z)
+        }
     }
-    pub fn uniform_sphere_pdf() -> F {
+    pub fn uniform_sphere_pdf() -> f64 {
         1.0 / (4.0 * PI)
     }
 
-    pub fn uniform_sample_disk(u: &Point2) -> Point2 {
+    pub fn uniform_sample_disk(u: Point2) -> Point2 {
         let r = u.x.sqrt();
         let theta = 2.0 * PI * u.y;
-        point2(r * theta.cos(), r * theta.sin())
+        {
+            let x = r * theta.cos();
+            let y = r * theta.sin();
+            Point2::new(x, y)
+        }
     }
 
-    pub fn uniform_sample_triangle(u: &Point2) -> Point2 {
+    pub fn uniform_sample_triangle(u: Point2) -> Point2 {
         let su0 = u.x.sqrt();
-        point2(1.0 - su0, u.y * su0)
+        {
+            let x = 1.0 - su0;
+            let y = u.y * su0;
+            Point2::new(x, y)
+        }
     }
 
-    pub fn concentric_sample_disk(u: &Point2) -> Point2 {
-        let u_offset = 2.0 * u - point2(1.0, 1.0);
+    pub fn concentric_sample_disk(u: Point2) -> Point2 {
+        let u_offset = 2.0 * u - Point2::new(1.0, 1.0);
         if u_offset.x == 0.0 && u_offset.y == 0.0 {
-            return point2(0.0, 0.0);
+            return Point2::new(0.0, 0.0);
         }
         let (theta, r) = match u_offset.x.abs() > u_offset.y.abs() {
             true => ((PI / 4.0) * (u_offset.y / u_offset.x), u_offset.x),
@@ -92,15 +107,23 @@ impl Distribution1D {
                 u_offset.y,
             ),
         };
-        r * point2(theta.cos(), theta.sin())
+        r * {
+            let x = theta.cos();
+            let y = theta.sin();
+            Point2::new(x, y)
+        }
     }
 
-    pub fn cosine_sample_hemisphere(u: &Point2) -> Vec3 {
+    pub fn cosine_sample_hemisphere(u: Point2) -> Vec3 {
         let d = Distribution1D::concentric_sample_disk(u);
-        let z = F::sqrt(F::max(0.0, 1.0 - d.x * d.x - d.y * d.y));
-        vec3(d.x, d.y, z)
+        let z = f64::max(0.0, 1.0 - d.x * d.x - d.y * d.y).sqrt();
+        {
+            let x = d.x;
+            let y = d.y;
+            Vec3::new(x, y, z)
+        }
     }
-    pub fn cosine_hemisphere_pdf(cos_theta: F) -> F {
+    pub fn cosine_hemisphere_pdf(cos_theta: f64) -> f64 {
         cos_theta / PI
     }
 }
@@ -111,7 +134,7 @@ pub struct Distribution2D {
 }
 
 impl Distribution2D {
-    pub fn new(func: &[&[F]]) -> Self {
+    pub fn new(func: &[&[f64]]) -> Self {
         let mut p_conditional_v = vec![];
         for v in 0..func[0].len() {
             p_conditional_v.push(Distribution1D::new(func[..][v], func.len()));
@@ -127,10 +150,10 @@ impl Distribution2D {
         }
     }
 
-    pub fn sample_continuous(&self, u: &Point2) -> Option<(Point2, F)> {
+    pub fn sample_continuous(&self, u: &Point2) -> Option<(Point2, f64)> {
         if let Some((d1, pdf_1, v)) = self.p_marginal.sample_continuous(u.y) {
             if let Some((d0, pdf_0, _)) = self.p_conditional_v[v].sample_continuous(u.x) {
-                Some((point2(d0, d1), pdf_0 * pdf_1))
+                Some((Point2::new(d0, d1), pdf_0 * pdf_1))
             } else {
                 None
             }
@@ -139,14 +162,14 @@ impl Distribution2D {
         }
     }
 
-    pub fn pdf(&self, p: Point2) -> F {
+    pub fn pdf(&self, p: Point2) -> f64 {
         let iu = i64::clamp(
-            (p[0] * self.p_conditional_v[0].count() as F) as i64,
+            (p.x * self.p_conditional_v[0].count() as f64) as i64,
             0,
             self.p_conditional_v[0].count() as i64 - 1,
         ) as usize;
         let iv = i64::clamp(
-            (p[1] * self.p_marginal.count() as F) as i64,
+            (p.y * self.p_marginal.count() as f64) as i64,
             0,
             self.p_marginal.count() as i64 - 1,
         ) as usize;

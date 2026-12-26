@@ -1,15 +1,14 @@
-use std::sync::Arc;
+use std::{f64::consts::PI, sync::Arc};
 
 use crate::{
     aabb::AABB3,
     color::{Color3, black, color3},
-    common::{F, PI},
     distributions::Distribution2D,
     interaction::Interaction,
     ray::Ray,
     scene::Scene,
     transform::Transform,
-    vector::{Point2, Point3, Vec3, point2, point3, spherical_phi, spherical_theta, vec3},
+    vector::{Point2, Point3, Vec3},
 };
 
 pub struct VisibilityTester {
@@ -32,7 +31,7 @@ pub struct LiResult {
     pub col: Color3,
     pub vis: VisibilityTester,
     pub wi: Vec3,
-    pub pdf: F,
+    pub pdf: f64,
 }
 
 pub trait Light {
@@ -44,11 +43,11 @@ pub trait Light {
     fn maybe_set_bounds(&mut self, world_bounds: &AABB3) {}
     fn sample_li(&self, inter: Arc<Interaction>, u: Point2) -> Option<LiResult>;
     #[allow(unused_variables)]
-    fn pdf_li(&self, inter: &Interaction, w: &Vec3) -> F {
+    fn pdf_li(&self, inter: &Interaction, w: Vec3) -> f64 {
         0.0
     }
     fn power(&self) -> Color3;
-    fn brightness(&self) -> F;
+    fn brightness(&self) -> f64;
     #[allow(unused_variables)]
     fn le(&self, ray: &Ray) -> Color3 {
         black()
@@ -59,15 +58,15 @@ pub struct PointLight {
     light_to_world: Transform,
     position: Point3,
     intensity: Color3,
-    brightness: F,
+    brightness: f64,
 }
 
 impl PointLight {
-    pub fn new(light_to_world: Transform, intensity: Color3, brightness: F) -> Self {
+    pub fn new(light_to_world: Transform, intensity: Color3, brightness: f64) -> Self {
         Self {
             light_to_world,
             intensity,
-            position: light_to_world.fpt(point3(0.0, 0.0, 0.0)),
+            position: light_to_world.fpt(Point3::new(0.0, 0.0, 0.0)),
             brightness,
         }
     }
@@ -79,7 +78,8 @@ impl Light for PointLight {
     }
 
     fn sample_li(&self, inter: Arc<Interaction>, _u: Point2) -> Option<LiResult> {
-        let wi = (self.position - inter.p).normalize();
+        // let wi = (self.position - inter.p).normalized_or_zero();
+        let wi = inter.p.direction(self.position).normalized_or_zero();
         let pdf = 1.0;
         let vis = VisibilityTester {
             p0: inter.clone(),
@@ -93,7 +93,7 @@ impl Light for PointLight {
         4.0 * PI * self.intensity
     }
 
-    fn brightness(&self) -> F {
+    fn brightness(&self) -> f64 {
         self.brightness
     }
 }
@@ -102,13 +102,13 @@ pub struct ConstantInfiniteLight {
     light_to_world: Transform,
     intensity: Color3,
     world_center: Option<Point3>,
-    world_radius: Option<F>,
+    world_radius: Option<f64>,
     distr: Distribution2D,
-    brightness: F,
+    brightness: f64,
 }
 
 impl ConstantInfiniteLight {
-    pub fn new(light_to_world: Transform, intensity: Color3, brightness: F) -> Self {
+    pub fn new(light_to_world: Transform, intensity: Color3, brightness: f64) -> Self {
         Self {
             light_to_world,
             intensity,
@@ -156,17 +156,17 @@ impl Light for ConstantInfiniteLight {
                 if map_pdf == 0.0 {
                     return None;
                 }
-                let theta = uv[1] * PI;
-                let phi = uv[0] * 2.0 * PI;
+                let theta = uv.y * PI;
+                let phi = uv.x * 2.0 * PI;
                 let cos_theta = theta.cos();
                 let sin_theta = theta.sin();
                 let cos_phi = phi.cos();
                 let sin_phi = phi.sin();
-                let wi = self.light_to_world.fvec(&vec3(
-                    sin_theta * cos_phi,
-                    sin_theta * sin_phi,
-                    cos_theta,
-                ));
+                let wi = self.light_to_world.fvec({
+                    let x = sin_theta * cos_phi;
+                    let y = sin_theta * sin_phi;
+                    Vec3::new(x, y, cos_theta)
+                });
 
                 let pdf = if sin_theta == 0.0 {
                     0.0
@@ -196,19 +196,23 @@ impl Light for ConstantInfiniteLight {
         }
     }
 
-    fn pdf_li(&self, _inter: &Interaction, w: &Vec3) -> F {
+    fn pdf_li(&self, _inter: &Interaction, w: Vec3) -> f64 {
         let wi = self.light_to_world.ivec(w);
-        let theta = spherical_theta(&wi);
-        let phi = spherical_phi(&wi);
+        let theta = wi.spherical_theta();
+        let phi = wi.spherical_phi();
         let sin_theta = theta.sin();
         if sin_theta == 0.0 {
             0.0
         } else {
-            self.distr.pdf(point2(phi / (2.0 * PI), theta / PI)) / (2.0 * PI * PI * sin_theta)
+            self.distr.pdf({
+                let x = phi / (2.0 * PI);
+                let y = theta / PI;
+                Point2::new(x, y)
+            }) / (2.0 * PI * PI * sin_theta)
         }
     }
 
-    fn brightness(&self) -> F {
+    fn brightness(&self) -> f64 {
         self.brightness
     }
 }

@@ -1,33 +1,27 @@
-use std::sync::Arc;
+use std::{f64::consts::PI, sync::Arc};
 
-use crate::{
-    color::Color3,
-    common::{F, PI},
-    ray::Ray,
-    rng::RngGen,
-    vector::*,
-};
+use crate::{color::Color3, ray::Ray, rng::RngGen, vector::*};
 
 pub trait PhaseFunction {
-    fn p(&self, wo: &Vec3, wi: &Vec3) -> F;
-    fn sample_p(&self, wo: &Vec3, u: &Point2) -> (Vec3, F);
+    fn p(&self, wo: Vec3, wi: Vec3) -> f64;
+    fn sample_p(&self, wo: Vec3, u: Point2) -> (Vec3, f64);
 }
 
-pub fn phase_hg(cos_theta: F, g: F) -> F {
+pub fn phase_hg(cos_theta: f64, g: f64) -> f64 {
     let denom = 1.0 + g * g + 2.0 * g * cos_theta;
     (1.0 / (4.0 * PI)) * (1.0 - g * g) / (denom * denom.sqrt())
 }
 
 pub struct HenyeyGreenstein {
-    pub g: F,
+    pub g: f64,
 }
 
 impl PhaseFunction for HenyeyGreenstein {
-    fn p(&self, wo: &Vec3, wi: &Vec3) -> F {
+    fn p(&self, wo: Vec3, wi: Vec3) -> f64 {
         phase_hg(wo.dot(wi), self.g)
     }
 
-    fn sample_p(&self, _wo: &Vec3, _u: &Point2) -> (Vec3, F) {
+    fn sample_p(&self, _wo: Vec3, _u: Point2) -> (Vec3, f64) {
         todo!()
     }
 }

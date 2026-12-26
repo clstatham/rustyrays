@@ -15,6 +15,7 @@ nalgebra = "0.35.0"
 rand = "0.10.5"
 rand_distr = "0.6.0"
 rayon = "1.7.0"
+derive_more = { version = "2.1.1", features = ["full"] }
 
 [profile.release]
 debug = true

@@ -1,9 +1,6 @@
-use std::mem::swap;
+use std::{f64::consts::PI, mem::swap};
 
-pub type F = f64;
-pub const PI: F = std::f64::consts::PI;
-
-pub fn quadratic(a: F, b: F, c: F) -> Option<(F, F)> {
+pub fn quadratic(a: f64, b: f64, c: f64) -> Option<(f64, f64)> {
     let discrim = b * b - 4.0 * a * c;
     if discrim < 0.0 {
         return None;
@@ -23,6 +20,6 @@ pub fn quadratic(a: F, b: F, c: F) -> Option<(F, F)> {
     Some((t0, t1))
 }
 
-pub const fn deg2rad(deg: F) -> F {
+pub const fn deg2rad(deg: f64) -> f64 {
     deg / 180.0 * PI
 }

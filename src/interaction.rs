@@ -2,7 +2,6 @@ extern crate nalgebra_glm as glm;
 
 use std::sync::Arc;
 
-use crate::common::*;
 use crate::material::{Bsdf, Bxdf};
 use crate::primitive::Primitive;
 use crate::ray::Ray;
@@ -20,7 +19,7 @@ pub struct Shading {
 #[derive(Clone)]
 pub struct Interaction {
     pub p: Point3,
-    pub time: F,
+    pub time: f64,
     pub wo: Option<Vec3>,
     pub n: Option<Normal3>,
 
@@ -40,11 +39,11 @@ impl Interaction {
         uv: Point2,
         dpdu: Vec3,
         dpdv: Vec3,
-        time: F,
+        time: f64,
         primitive: Option<Arc<Primitive>>,
         bsdf: Option<Bsdf>,
     ) -> Self {
-        let n = dpdu.cross(&dpdv).normalize();
+        let n = dpdu.cross(dpdv).to_normal3();
         let mut out = Self {
             p,
             uv: Some(uv),
@@ -70,7 +69,7 @@ impl Interaction {
         wo: Vec3,
         uv: Point2,
         n: Normal3,
-        time: F,
+        time: f64,
         primitive: Option<Arc<Primitive>>,
     ) -> Self {
         let mut out = Self {
@@ -84,8 +83,8 @@ impl Interaction {
             primitive,
             shading: Some(Shading {
                 n,
-                dpdu: vec3(0.0, 0.0, 0.0),
-                dpdv: vec3(0.0, 0.0, 0.0),
+                dpdu: Vec3::new(0.0, 0.0, 0.0),
+                dpdv: Vec3::new(0.0, 0.0, 0.0),
             }),
             bsdf: None,
         };
@@ -93,7 +92,7 @@ impl Interaction {
         out
     }
 
-    pub fn new_general(p: Point3, time: F) -> Self {
+    pub fn new_general(p: Point3, time: f64) -> Self {
         Self {
             p,
             time,
@@ -121,15 +120,15 @@ impl Interaction {
         }
     }
 
-    pub fn spawn_ray_to_point(&self, p: &Point3) -> Ray {
-        Ray::new_non_differential(self.p, p - self.p, 0.0001, 0.9999, 0.0)
+    pub fn spawn_ray_to_point(&self, p: Point3) -> Ray {
+        Ray::new_non_differential(self.p, self.p.direction(p), 0.0001, 0.9999, 0.0)
     }
 
     pub fn spawn_ray_to(&self, other: &Interaction) -> Ray {
-        self.spawn_ray_to_point(&other.p)
+        self.spawn_ray_to_point(other.p)
     }
 
     pub fn spawn_ray(&self, direction: Vec3) -> Ray {
-        Ray::new_non_differential(self.p, direction, 0.0001, F::INFINITY, self.time)
+        Ray::new_non_differential(self.p, direction, 0.0001, f64::INFINITY, self.time)
     }
 }

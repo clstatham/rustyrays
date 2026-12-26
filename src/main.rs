@@ -46,12 +46,11 @@ use texture::{ConstantValue, SolidColor};
 use transform::Transform;
 
 use color::*;
-use common::*;
 use vector::*;
 
 const WIDTH: usize = 640;
 const HEIGHT: usize = 400;
-const ASPECT_RATIO: F = (WIDTH as F) / (HEIGHT as F);
+const ASPECT_RATIO: f64 = (WIDTH as f64) / (HEIGHT as f64);
 
 struct World
 where
@@ -90,12 +89,13 @@ impl World {
     pub fn render_pixel(&self, x: usize, y: usize) -> Color3 {
         let mut out_col = black();
         for _ in 0..self.samples_per_pixel {
-            let mut ray = self.cam.get_ray(point2(
-                x as F + self.rng.sample_neg1_1(),
-                y as F + self.rng.sample_neg1_1(),
-            ));
+            let mut ray = self.cam.get_ray({
+                let x = x as f64 + self.rng.sample_neg1_1();
+                let y = y as f64 + self.rng.sample_neg1_1();
+                Point2::new(x, y)
+            });
             let col = self.integrator.li(&mut ray, &self.scene, 0, &self.rng);
-            out_col += col / self.samples_per_pixel as F;
+            out_col += col / self.samples_per_pixel as f64;
         }
 
         out_col
@@ -154,7 +154,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Arc::new(Sphere::new(
                     false,
                     100.0,
-                    Transform::new_translate(vec3(0.0, -100.01, 0.0)),
+                    Transform::new_translate(Vec3::new(0.0, -100.01, 0.0)),
                     MediumInterface::new_empty(),
                 )),
                 Arc::new(Matte {
@@ -170,7 +170,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Arc::new(Sphere::new(
                     false,
                     3.0,
-                    Transform::new_translate(vec3(0.0, 3.0, 0.0)),
+                    Transform::new_translate(Vec3::new(0.0, 3.0, 0.0)),
                     MediumInterface::new_empty(),
                 )),
                 Arc::new(Matte {
@@ -189,7 +189,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             1.0,
         ))],
     };
-    let cam = SimpleCamera::new(point3(10.0, 10.0, 10.0), point3(0.0, 0.0, 0.0), 40.0);
+    let cam = SimpleCamera::new(
+        Point3::new(10.0, 10.0, 10.0),
+        Point3::new(0.0, 0.0, 0.0),
+        40.0,
+    );
 
     let mut world = World::new(objs, cam, 8, 100);
 

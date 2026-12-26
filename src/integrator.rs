@@ -5,7 +5,6 @@ use rand::prelude::IteratorRandom;
 use crate::{
     camera::SimpleCamera,
     color::{Color3, black, color3},
-    common::F,
     interaction::Interaction,
     light::Light,
     material::{BXDF_ALL, BXDF_SPECULAR},
@@ -21,9 +20,9 @@ pub trait Integrator {
     fn li(&self, ray: &mut Ray, scene: &Scene, depth: usize, rng: &RngGen) -> Color3;
 }
 
-pub fn power_heuristic(nf: usize, f_pdf: F, ng: usize, g_pdf: F) -> F {
-    let f = nf as F * f_pdf;
-    let g = ng as F * g_pdf;
+pub fn power_heuristic(nf: usize, f_pdf: f64, ng: usize, g_pdf: f64) -> f64 {
+    let f = nf as f64 * f_pdf;
+    let g = ng as f64 * g_pdf;
     (f * f) / (f * f + g * g)
 }
 
@@ -45,13 +44,13 @@ pub fn estimate_direct(
             .bsdf
             .as_ref()
             .unwrap()
-            .f(&inter.wo.unwrap(), &li.wi, flags)
-            * li.wi.dot(&inter.shading.as_ref().unwrap().n).abs();
+            .f(inter.wo.unwrap(), li.wi, flags)
+            * li.wi.dot_normal(inter.shading.as_ref().unwrap().n).abs();
         if f != black() {
             if !li.vis.unoccluded(scene) {
                 li.col = black();
             } else {
-                ld += f.component_mul(&li.col);
+                ld += f.component_mul(li.col);
             }
         }
     }
@@ -60,14 +59,14 @@ pub fn estimate_direct(
             .bsdf
             .as_ref()
             .unwrap()
-            .sample_f(&inter.wo.unwrap(), &u_scattering, flags)
+            .sample_f(inter.wo.unwrap(), u_scattering, flags)
     {
-        f *= wi.dot(&inter.shading.as_ref().unwrap().n).abs();
+        f *= wi.dot_normal(inter.shading.as_ref().unwrap().n).abs();
         let sampled_specular = sampled_type & BXDF_SPECULAR != 0;
         if f != black() && scattering_pdf > 0.0 {
             let mut weight = 1.0;
             if !sampled_specular {
-                let li_pdf = light.pdf_li(inter, &wi);
+                let li_pdf = light.pdf_li(inter, wi);
                 if li_pdf == 0.0 {
                     return ld;
                 }
@@ -80,7 +79,7 @@ pub fn estimate_direct(
                 light.le(&ray)
             };
             if li != black() {
-                ld += f.component_mul(&li) * weight / scattering_pdf;
+                ld += f.component_mul(li) * weight / scattering_pdf;
             }
         }
     }
@@ -107,7 +106,7 @@ pub fn uniform_sample_all_lights(
             for k in 0..n_samples {
                 ld += estimate_direct(inter, u_scattering_array[k], light, u_light_array[k], scene);
             }
-            out_color += ld / n_samples as F;
+            out_color += ld / n_samples as f64;
         }
     }
     out_color
@@ -120,7 +119,7 @@ pub fn uniform_sample_one_light(inter: &Interaction, scene: &Scene, rng: &RngGen
     let light = scene.lights.iter().choose(&mut rand::rng()).unwrap();
     let u_light = rng.uniform_sample_point2();
     let u_scattering = rng.uniform_sample_point2();
-    scene.lights.len() as F * estimate_direct(inter, u_scattering, light, u_light, scene)
+    scene.lights.len() as f64 * estimate_direct(inter, u_scattering, light, u_light, scene)
 }
 
 #[derive(PartialEq)]
@@ -189,7 +188,7 @@ impl Integrator for PathIntegrator {
             let inter_opt = scene.intersect(&mut ray);
             if (bounces == 0 || specular_bounce) && inter_opt.is_none() {
                 for light in scene.lights.iter() {
-                    out_color += beta.component_mul(&light.le(&ray));
+                    out_color += beta.component_mul(light.le(&ray));
                 }
             }
             if inter_opt.is_none() || bounces >= self.max_depth {
@@ -206,16 +205,16 @@ impl Integrator for PathIntegrator {
             }
 
             let bsdf = inter.bsdf.as_ref().unwrap();
-            out_color += beta.component_mul(&uniform_sample_one_light(&inter, scene, rng));
+            out_color += beta.component_mul(uniform_sample_one_light(&inter, scene, rng));
             let wo = -ray.direction;
             if let Some((f, pdf, wi, flags)) =
-                bsdf.sample_f(&wo, &rng.uniform_sample_point2(), BXDF_ALL)
+                bsdf.sample_f(wo, rng.uniform_sample_point2(), BXDF_ALL)
             {
                 if f == black() || pdf == 0.0 {
                     break;
                 }
-                beta.component_mul_assign(
-                    &(f * wi.dot(&inter.shading.as_ref().unwrap().n).abs() / pdf),
+                beta = beta.component_mul(
+                    f * wi.dot_normal(inter.shading.as_ref().unwrap().n).abs() / pdf,
                 );
                 specular_bounce = flags & BXDF_SPECULAR != 0;
                 ray = inter.spawn_ray(wi);
@@ -226,7 +225,7 @@ impl Integrator for PathIntegrator {
             // TODO: Subsurface scattering here!
 
             if bounces > 3 {
-                let q = F::max(0.05, 1.0 - beta.y);
+                let q = f64::max(0.05, 1.0 - beta.y);
                 if rng.sample_0_1() < q {
                     break;
                 }

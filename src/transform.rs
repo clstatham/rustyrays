@@ -66,8 +66,8 @@ impl Transform {
 
     pub fn new_translate(delta: Vec3) -> Self {
         Self {
-            m_forward: glm::translation(&delta),
-            m_inverse: glm::translation(&delta)
+            m_forward: glm::translation(&delta.to_glm()),
+            m_inverse: glm::translation(&delta.to_glm())
                 .try_inverse()
                 .expect("Couldn't invert translation matrix!"),
         }
@@ -75,47 +75,57 @@ impl Transform {
 
     pub fn new_scale(s: Vec3) -> Self {
         Self {
-            m_forward: glm::scaling(&s),
-            m_inverse: glm::scaling(&s)
+            m_forward: glm::scaling(&s.to_glm()),
+            m_inverse: glm::scaling(&s.to_glm())
                 .try_inverse()
                 .expect("Couldn't build inverse scaling matrix"),
         }
     }
 
     pub fn has_scale(&self) -> bool {
-        let la2 = &self.fvec(&vec3(1.0, 0.0, 0.0)).magnitude_squared();
-        let lb2 = &self.fvec(&vec3(0.0, 1.0, 0.0)).magnitude_squared();
-        let lc2 = &self.fvec(&vec3(0.0, 0.0, 1.0)).magnitude_squared();
-        let not_one = |x: &F| *x < 0.999 || *x > 1.001;
+        let la2 = self.fvec(Vec3::new(1.0, 0.0, 0.0)).magnitude_squared();
+        let lb2 = self.fvec(Vec3::new(0.0, 1.0, 0.0)).magnitude_squared();
+        let lc2 = self.fvec(Vec3::new(0.0, 0.0, 1.0)).magnitude_squared();
+        let not_one = |x: f64| x < 0.999 || x > 1.001;
         not_one(la2) || not_one(lb2) || not_one(lc2)
     }
 
-    pub fn new_rotate_x(theta: F) -> Self {
+    pub fn new_rotate_x(theta: f64) -> Self {
         Self {
-            m_forward: rotation(theta, &Vec3::x_axis()),
-            m_inverse: rotation(-theta, &Vec3::x_axis()),
+            m_forward: rotation(theta, &nalgebra::Vector3::x_axis()),
+            m_inverse: rotation(-theta, &nalgebra::Vector3::x_axis()),
         }
     }
 
-    pub fn new_rotate_y(theta: F) -> Self {
+    pub fn new_rotate_y(theta: f64) -> Self {
         Self {
-            m_forward: rotation(theta, &Vec3::y_axis()),
-            m_inverse: rotation(-theta, &Vec3::y_axis()),
+            m_forward: rotation(theta, &nalgebra::Vector3::y_axis()),
+            m_inverse: rotation(-theta, &nalgebra::Vector3::y_axis()),
         }
     }
 
-    pub fn new_rotate_z(theta: F) -> Self {
+    pub fn new_rotate_z(theta: f64) -> Self {
         Self {
-            m_forward: rotation(theta, &Vec3::z_axis()),
-            m_inverse: rotation(-theta, &Vec3::z_axis()),
+            m_forward: rotation(theta, &nalgebra::Vector3::z_axis()),
+            m_inverse: rotation(-theta, &nalgebra::Vector3::z_axis()),
         }
     }
 
     pub fn new_lookat(pos: Point3, look: Point3, up: Vec3) -> Self {
         let m_forward = glm::look_at(
-            &vec3(pos.x, pos.y, pos.z),
-            &vec3(look.x, look.y, look.z),
-            &up,
+            &{
+                let x = pos.x;
+                let y = pos.y;
+                let z = pos.z;
+                Vec3::new(x, y, z).to_glm()
+            },
+            &{
+                let x = look.x;
+                let y = look.y;
+                let z = look.z;
+                Vec3::new(x, y, z).to_glm()
+            },
+            &up.to_glm(),
         );
         Self {
             m_forward,
@@ -125,12 +135,17 @@ impl Transform {
         }
     }
 
-    pub fn new_orthographic(z_near: F, z_far: F) -> Self {
-        Transform::new_scale(vec3(1.0, 1.0, 1.0 / (z_far - z_near)))
-            * Transform::new_translate(vec3(0.0, 0.0, -z_near))
+    pub fn new_orthographic(z_near: f64, z_far: f64) -> Self {
+        Transform::new_scale({
+            let z = 1.0 / (z_far - z_near);
+            Vec3::new(1.0, 1.0, z)
+        }) * Transform::new_translate({
+            let z = -z_near;
+            Vec3::new(0.0, 0.0, z)
+        })
     }
 
-    pub fn new_perspective(fov_deg: F, n: F, f: F) -> Self {
+    pub fn new_perspective(fov_deg: f64, n: f64, f: f64) -> Self {
         let persp = matrix4([
             [1.0, 0.0, 0.0, 0.0],
             [0.0, 1.0, 0.0, 0.0],
@@ -138,7 +153,7 @@ impl Transform {
             [0.0, 0.0, 1.0, 0.0],
         ]);
         let inv_tan = 1.0 / (deg2rad(fov_deg) / 2.0).tan();
-        Transform::new_scale(vec3(inv_tan, inv_tan, 1.0))
+        Transform::new_scale(Vec3::new(inv_tan, inv_tan, 1.0))
             * Transform::new_from_forward(persp).expect("Couldn't invert perspective matrix!")
     }
 
@@ -170,36 +185,36 @@ impl Transform {
     }
 
     /// IMPORTANT: Only use for Vectors!
-    pub fn forward_vector_transform(self, a: &Vec3) -> Vec3 {
-        self.m_forward.transform_vector(a)
+    pub fn forward_vector_transform(self, a: Vec3) -> Vec3 {
+        Vec3::from_glm(self.m_forward.transform_vector(&a.to_glm()))
         // else { point3(x, y, z) / w }
     }
     /// IMPORTANT: Only use for Vectors!
-    pub fn fvec(self, a: &Vec3) -> Vec3 {
+    pub fn fvec(self, a: Vec3) -> Vec3 {
         self.forward_vector_transform(a)
     }
     /// IMPORTANT: Only use for Vectors!
-    pub fn inverse_vector_transform(self, a: &Vec3) -> Vec3 {
-        self.m_inverse.transform_vector(a)
+    pub fn inverse_vector_transform(self, a: Vec3) -> Vec3 {
+        Vec3::from_glm(self.m_inverse.transform_vector(&a.to_glm()))
     }
     /// IMPORTANT: Only use for Vectors!
-    pub fn ivec(self, a: &Vec3) -> Vec3 {
+    pub fn ivec(self, a: Vec3) -> Vec3 {
         self.inverse_vector_transform(a)
     }
 
     // /// IMPORTANT: Only use for Normals!
-    pub fn fnorm(self, a: &Normal3) -> Normal3 {
-        self.forward_vector_transform(a)
+    pub fn fnorm(self, a: Normal3) -> Normal3 {
+        self.forward_vector_transform(a.to_vec3()).to_normal3()
     }
 
     // /// IMPORTANT: Only use for Normals!
-    pub fn inorm(self, a: &Normal3) -> Normal3 {
-        self.inverse_vector_transform(a)
+    pub fn inorm(self, a: Normal3) -> Normal3 {
+        self.inverse_vector_transform(a.to_vec3()).to_normal3()
     }
 
     pub fn forward_ray_transform(self, a: &Ray) -> Ray {
         let o = self.fpt(a.origin);
-        let d = self.fvec(&a.direction);
+        let d = self.fvec(a.direction);
         Ray {
             origin: o,
             direction: d,
@@ -212,7 +227,7 @@ impl Transform {
 
     pub fn inverse_ray_transform(self, a: &Ray) -> Ray {
         let o = self.ipt(a.origin);
-        let d = self.ivec(&a.direction);
+        let d = self.ivec(a.direction);
         Ray {
             origin: o,
             direction: d,
@@ -225,18 +240,63 @@ impl Transform {
 
     // TODO: Optimize these?
     pub fn forward_aabb_transform(self, a: &AABB3) -> AABB3 {
-        let mut ret = AABB3::from(point3(a.p_min.x, a.p_min.y, a.p_min.z));
+        let mut ret = AABB3::from({
+            let x = a.p_min.x;
+            let y = a.p_min.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        });
 
-        ret = ret.union(self.fpt(point3(a.p_max.x, a.p_min.y, a.p_min.z)));
-        ret = ret.union(self.fpt(point3(a.p_min.x, a.p_max.y, a.p_min.z)));
-        ret = ret.union(self.fpt(point3(a.p_min.x, a.p_min.y, a.p_max.z)));
+        ret = ret.union(self.fpt({
+            let x = a.p_max.x;
+            let y = a.p_min.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.fpt({
+            let x = a.p_min.x;
+            let y = a.p_max.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.fpt({
+            let x = a.p_min.x;
+            let y = a.p_min.y;
+            let z = a.p_max.z;
+            Point3::new(x, y, z)
+        }));
 
-        ret = ret.union(self.fpt(point3(a.p_min.x, a.p_max.y, a.p_max.z)));
-        ret = ret.union(self.fpt(point3(a.p_max.x, a.p_max.y, a.p_min.z)));
-        ret = ret.union(self.fpt(point3(a.p_min.x, a.p_max.y, a.p_min.z)));
+        ret = ret.union(self.fpt({
+            let x = a.p_min.x;
+            let y = a.p_max.y;
+            let z = a.p_max.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.fpt({
+            let x = a.p_max.x;
+            let y = a.p_max.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.fpt({
+            let x = a.p_min.x;
+            let y = a.p_max.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        }));
 
-        ret = ret.union(self.fpt(point3(a.p_max.x, a.p_min.y, a.p_max.z)));
-        ret = ret.union(self.fpt(point3(a.p_max.x, a.p_max.y, a.p_max.z)));
+        ret = ret.union(self.fpt({
+            let x = a.p_max.x;
+            let y = a.p_min.y;
+            let z = a.p_max.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.fpt({
+            let x = a.p_max.x;
+            let y = a.p_max.y;
+            let z = a.p_max.z;
+            Point3::new(x, y, z)
+        }));
         ret
     }
     pub fn faabb(self, a: &AABB3) -> AABB3 {
@@ -244,18 +304,63 @@ impl Transform {
     }
 
     pub fn inverse_aabb_transform(self, a: &AABB3) -> AABB3 {
-        let mut ret = AABB3::from(point3(a.p_min.x, a.p_min.y, a.p_min.z));
+        let mut ret = AABB3::from({
+            let x = a.p_min.x;
+            let y = a.p_min.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        });
 
-        ret = ret.union(self.ipt(point3(a.p_max.x, a.p_min.y, a.p_min.z)));
-        ret = ret.union(self.ipt(point3(a.p_min.x, a.p_max.y, a.p_min.z)));
-        ret = ret.union(self.ipt(point3(a.p_min.x, a.p_min.y, a.p_max.z)));
+        ret = ret.union(self.ipt({
+            let x = a.p_max.x;
+            let y = a.p_min.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.ipt({
+            let x = a.p_min.x;
+            let y = a.p_max.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.ipt({
+            let x = a.p_min.x;
+            let y = a.p_min.y;
+            let z = a.p_max.z;
+            Point3::new(x, y, z)
+        }));
 
-        ret = ret.union(self.ipt(point3(a.p_min.x, a.p_max.y, a.p_max.z)));
-        ret = ret.union(self.ipt(point3(a.p_max.x, a.p_max.y, a.p_min.z)));
-        ret = ret.union(self.ipt(point3(a.p_min.x, a.p_max.y, a.p_min.z)));
+        ret = ret.union(self.ipt({
+            let x = a.p_min.x;
+            let y = a.p_max.y;
+            let z = a.p_max.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.ipt({
+            let x = a.p_max.x;
+            let y = a.p_max.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.ipt({
+            let x = a.p_min.x;
+            let y = a.p_max.y;
+            let z = a.p_min.z;
+            Point3::new(x, y, z)
+        }));
 
-        ret = ret.union(self.ipt(point3(a.p_max.x, a.p_min.y, a.p_max.z)));
-        ret = ret.union(self.ipt(point3(a.p_max.x, a.p_max.y, a.p_max.z)));
+        ret = ret.union(self.ipt({
+            let x = a.p_max.x;
+            let y = a.p_min.y;
+            let z = a.p_max.z;
+            Point3::new(x, y, z)
+        }));
+        ret = ret.union(self.ipt({
+            let x = a.p_max.x;
+            let y = a.p_max.y;
+            let z = a.p_max.z;
+            Point3::new(x, y, z)
+        }));
         ret
     }
     pub fn iaabb(self, a: &AABB3) -> AABB3 {
@@ -269,30 +374,30 @@ impl Transform {
         let shading;
         let wo;
         if let Some(a_dpdu) = a.dpdu {
-            dpdu = Some(self.fvec(&a_dpdu));
+            dpdu = Some(self.fvec(a_dpdu));
         } else {
             dpdu = None;
         }
         if let Some(a_dpdv) = a.dpdv {
-            dpdv = Some(self.fvec(&a_dpdv));
+            dpdv = Some(self.fvec(a_dpdv));
         } else {
             dpdv = None;
         }
         if let Some(a_n) = a.n {
-            n = Some(self.fnorm(&a_n).normalize());
+            n = Some(self.fnorm(a_n).normalized_or_zero());
         } else {
             n = None;
         }
         if let Some(a_wo) = a.wo {
-            wo = Some(self.fvec(&a_wo));
+            wo = Some(self.fvec(a_wo));
         } else {
             wo = None;
         }
         if let Some(a_shading) = a.shading {
             shading = Some(Shading {
-                n: self.fnorm(&a_shading.n),
-                dpdu: self.fvec(&a_shading.dpdu),
-                dpdv: self.fvec(&a_shading.dpdv),
+                n: self.fnorm(a_shading.n),
+                dpdu: self.fvec(a_shading.dpdu),
+                dpdv: self.fvec(a_shading.dpdv),
             });
         } else {
             shading = None;

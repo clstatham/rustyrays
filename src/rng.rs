@@ -1,10 +1,9 @@
 use rand_distr::{Distribution, Uniform};
 
-use crate::common::F;
 use crate::vector::*;
 
 pub struct RngGen {
-    uniform: Uniform<F>,
+    uniform: Uniform<f64>,
 }
 
 impl RngGen {
@@ -14,14 +13,18 @@ impl RngGen {
         }
     }
 
-    pub fn sample_0_1(&self) -> F {
+    pub fn sample_0_1(&self) -> f64 {
         self.uniform.sample(&mut rand::rng())
     }
-    pub fn sample_neg1_1(&self) -> F {
+    pub fn sample_neg1_1(&self) -> f64 {
         self.uniform.sample(&mut rand::rng()) * 2.0 - 1.0
     }
     pub fn uniform_sample_point2(&self) -> Point2 {
-        point2(self.sample_0_1(), self.sample_0_1())
+        {
+            let x = self.sample_0_1();
+            let y = self.sample_0_1();
+            Point2::new(x, y)
+        }
     }
 
     pub fn get_2d_array(&self, n: usize) -> Vec<Point2> {
