@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::color::{black, Color3};
+use crate::color::{Color3, black};
 use crate::common::*;
 use crate::distributions::Distribution1D;
 use crate::interaction::Interaction;
@@ -132,10 +132,9 @@ impl Bsdf {
             if bxdf.bxdf_type() & flags != 0
                 && ((reflect && (bxdf.bxdf_type() & BXDF_REFLECTION != 0))
                     || (!reflect && (bxdf.bxdf_type() & BXDF_TRANSMISSION != 0)))
+                && let Some(f_col) = bxdf.f(&wo, &wi)
             {
-                if let Some(f_col) = bxdf.f(&wo, &wi) {
-                    f += f_col;
-                }
+                f += f_col;
             }
         }
         f
@@ -192,12 +191,12 @@ pub struct Matte {
 impl Material for Matte {
     fn calculate_bsdf(&self, inter: &mut Interaction) {
         let r = self.kd.eval(inter);
-        if r != black() {
-            if let Some(sigma) = &self.sigma {
-                let sig = sigma.eval(inter).clamp(0.0, 90.0);
-                if sig == 0.0 {
-                    inter.add_bxdf(Arc::new(LambertianReflection::new(r)));
-                }
+        if r != black()
+            && let Some(sigma) = &self.sigma
+        {
+            let sig = sigma.eval(inter).clamp(0.0, 90.0);
+            if sig == 0.0 {
+                inter.add_bxdf(Arc::new(LambertianReflection::new(r)));
             }
         }
     }

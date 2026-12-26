@@ -4,7 +4,7 @@ use rand::prelude::IteratorRandom;
 
 use crate::{
     camera::SimpleCamera,
-    color::{black, color3, Color3},
+    color::{Color3, black, color3},
     common::{F, S},
     interaction::Interaction,
     light::Light,
@@ -37,27 +37,27 @@ pub fn estimate_direct(
 ) -> Color3 {
     let flags = BXDF_ALL & !BXDF_SPECULAR;
     let mut ld = black();
-    if let Some(mut li) = light.sample_li(Arc::new(inter.clone()), u_light) {
-        if li.pdf > 0.0 && li.col != black() {
-            let f = inter
-                .bsdf
-                .as_ref()
-                .unwrap()
-                .f(&inter.wo.unwrap(), &li.wi, flags)
-                * li.wi.dot(&inter.shading.as_ref().unwrap().n);
-            let scattering_pdf =
-                inter
-                    .bsdf
-                    .as_ref()
-                    .unwrap()
-                    .pdf(&inter.wo.unwrap(), &li.wi, flags);
-            if f != black() {
-                if !li.vis.unoccluded(scene) {
-                    li.col = black();
-                } else {
-                    let weight = power_heuristic(1, li.pdf, 1, scattering_pdf);
-                    ld += f.component_mul(&li.col) * weight / li.pdf;
-                }
+    if let Some(mut li) = light.sample_li(Arc::new(inter.clone()), u_light)
+        && li.pdf > 0.0
+        && li.col != black()
+    {
+        let f = inter
+            .bsdf
+            .as_ref()
+            .unwrap()
+            .f(&inter.wo.unwrap(), &li.wi, flags)
+            * li.wi.dot(&inter.shading.as_ref().unwrap().n);
+        let scattering_pdf = inter
+            .bsdf
+            .as_ref()
+            .unwrap()
+            .pdf(&inter.wo.unwrap(), &li.wi, flags);
+        if f != black() {
+            if !li.vis.unoccluded(scene) {
+                li.col = black();
+            } else {
+                let weight = power_heuristic(1, li.pdf, 1, scattering_pdf);
+                ld += f.component_mul(&li.col) * weight / li.pdf;
             }
         }
     }
