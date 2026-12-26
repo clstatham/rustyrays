@@ -18,7 +18,7 @@ pub trait Shape {
     fn shape_data(&self) -> &ShapeData;
     fn object_bound(&self) -> AABB3;
     fn intersect(&self, _r: &mut Ray, _test_alpha_texture: bool) -> Option<Interaction>;
-    fn intersect_p(&self, r: &Ray, test_alpha_texture: bool) -> bool;
+    fn intersect_predicate(&self, r: &Ray, test_alpha_texture: bool) -> bool;
     fn area(&self) -> F;
     fn pdf(&self, _ref: Interaction) -> F {
         1.0 / self.area()

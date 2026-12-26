@@ -35,28 +35,24 @@ impl Primitive {
 impl Shape for Primitive {
     fn intersect(&self, ray: &mut Ray, test_alpha_texture: bool) -> Option<Interaction> {
         let mut transformed_ray = self.shape.shape_data().object_to_world.iray(ray);
-        match self
+        let mut inter = self
             .shape
-            .intersect(&mut transformed_ray, test_alpha_texture)
-        {
-            Some(mut inter) => {
-                ray.t_max = transformed_ray.t_max;
-                inter.primitive = Some(Arc::new(self.clone()));
-                self.material.calculate_bsdf(&mut inter);
-                Some(
-                    self.shape
-                        .shape_data()
-                        .object_to_world
-                        .forward_surface_interaction_transform(inter),
-                )
-            }
-            None => None,
-        }
+            .intersect(&mut transformed_ray, test_alpha_texture)?;
+        ray.t_max = transformed_ray.t_max;
+        inter.primitive = Some(Arc::new(self.clone()));
+        self.material.calculate_bsdf(&mut inter);
+        Some(
+            self.shape
+                .shape_data()
+                .object_to_world
+                .forward_surface_interaction_transform(inter),
+        )
     }
 
-    fn intersect_p(&self, ray: &Ray, test_alpha_texture: bool) -> bool {
+    fn intersect_predicate(&self, ray: &Ray, test_alpha_texture: bool) -> bool {
         let transformed_ray = self.shape.shape_data().object_to_world.iray(ray);
-        self.shape.intersect_p(&transformed_ray, test_alpha_texture)
+        self.shape
+            .intersect_predicate(&transformed_ray, test_alpha_texture)
     }
 
     fn shape_data(&self) -> &ShapeData {

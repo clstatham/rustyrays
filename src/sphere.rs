@@ -71,7 +71,7 @@ impl Shape for Sphere {
         let inv_z = 1.0 / F::sqrt(p.x * p.x + p.y * p.y);
         let cos_phi = p.x * inv_z;
         let sin_phi = p.y * inv_z;
-        let u = match F::atan2(p.x, p.y) / (2.0 * PI) {
+        let u = match F::atan2(p.y, p.x) / (2.0 * PI) {
             x if x < 0.0 => x + 1.0,
             x => x,
         };
@@ -88,7 +88,6 @@ impl Shape for Sphere {
             time,
             None,
             None,
-            // mi,
         ))
     }
 
@@ -96,7 +95,7 @@ impl Shape for Sphere {
         4.0 * self.radius * self.radius * PI
     }
 
-    fn intersect_p(&self, ray: &Ray, _test_alpha_texture: bool) -> bool {
+    fn intersect_predicate(&self, ray: &Ray, _test_alpha_texture: bool) -> bool {
         let a = ray.direction.magnitude_squared();
         let b = 2.0 * ray.direction.dot(&ray.origin);
         let c = ray.origin.magnitude_squared() - self.radius * self.radius;

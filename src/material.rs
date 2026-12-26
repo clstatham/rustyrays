@@ -38,7 +38,6 @@ pub trait Bxdf {
     }
     fn sample_f(&self, wo: &Vec3, u: &Point2) -> Option<(Color3, F, Vec3, BXDFType)> {
         let mut wi = Distribution1D::cosine_sample_hemisphere(u);
-        // let mut wi_mut = *wi;
         if wo.z < 0.0 {
             wi.z *= -1.0
         }
@@ -113,14 +112,18 @@ impl Bsdf {
         self.bxdfs.push(bxdf);
     }
 
-    pub fn pdf(&self, wo: &Vec3, wi: &Vec3, flags: BXDFType) -> F {
-        self.bxdfs
-            .iter()
-            .filter_map(|item| match item {
-                bxdf if bxdf.bxdf_type() & flags != 0 => Some(bxdf.pdf(wo, wi)),
-                _ => None,
-            })
-            .product()
+    pub fn pdf(&self, wo_world: &Vec3, wi_world: &Vec3, flags: BXDFType) -> F {
+        let wo = self.world_to_local(wo_world);
+        let wi = self.world_to_local(wi_world);
+        let mut sum = 0.0;
+        let mut n = 0;
+        for bxdf in self.bxdfs.iter() {
+            if bxdf.bxdf_type() & flags != 0 {
+                sum += bxdf.pdf(&wo, &wi);
+                n += 1;
+            }
+        }
+        if n == 0 { 0.0 } else { sum / n as F }
     }
 
     pub fn f(&self, wo_world: &Vec3, wi_world: &Vec3, flags: BXDFType) -> Color3 {
@@ -145,6 +148,7 @@ impl Bsdf {
         u: &Point2,
         flags: BXDFType,
     ) -> Option<(Color3, F, Vec3, BXDFType)> {
+        let wo = self.world_to_local(wo);
         let mut matching_comps = 0;
         if self.bxdfs.is_empty() {
             return None;
@@ -161,7 +165,12 @@ impl Bsdf {
             ((u.x * matching_comps as F).floor() as I).min(matching_comps - 1)
         };
         let bxdf = &self.bxdfs[comp as S];
-        bxdf.sample_f(wo, u)
+        let (f, pdf, wi, typ) = bxdf.sample_f(&wo, u)?;
+        if pdf == 0.0 || wi.z == 0.0 {
+            return None;
+        }
+        let wi = self.local_to_world(&wi);
+        Some((f, pdf, wi, typ))
     }
 
     pub fn world_to_local(&self, v: &Vec3) -> Vec3 {

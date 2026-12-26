@@ -4,17 +4,14 @@ pub mod aabb;
 pub mod camera;
 pub mod color;
 pub mod common;
+pub mod distributions;
 pub mod integrator;
 pub mod interaction;
 pub mod light;
 pub mod material;
 pub mod matrix;
-// mod mesh;
-pub mod distributions;
 pub mod media;
-pub mod onb;
 pub mod primitive;
-pub mod quaternion;
 pub mod ray;
 pub mod rng;
 pub mod scene;
@@ -184,7 +181,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         lights: vec![Box::new(ConstantInfiniteLight::new(
             Transform::new_identity(),
             sky,
-            100000.0,
+            1.0,
         ))],
     };
     let cam = SimpleCamera::new(point3(10.0, 10.0, 10.0), point3(0.0, 0.0, 0.0), 40.0);
@@ -201,7 +198,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Rendering...");
     let mut frame = vec![0u8; WIDTH * HEIGHT * 4];
     {
-        // let frame = pixels.frame_mut();
         frame.fill(0);
         frame
             .par_chunks_exact_mut(4 * chunk_size)
@@ -217,16 +213,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let y = i / WIDTH as S;
                         let rendered_pixel = world.render_pixel(x, y);
                         let rendered_pixel = color_to_pixel(rendered_pixel, 0.40);
-                        pixel[0] = rendered_pixel[0];
-                        pixel[1] = rendered_pixel[1];
-                        pixel[2] = rendered_pixel[2];
-                        pixel[3] = rendered_pixel[3];
+                        pixel[..4].copy_from_slice(&rendered_pixel[..4]);
                     });
             });
     }
 
-    let end = Instant::now();
-    println!("Done in {} seconds!", (end - start).as_secs_f32());
+    println!("Done in {} seconds!", start.elapsed().as_secs_f32());
 
     event_loop.run_app(&mut App {
         frame,

@@ -29,9 +29,9 @@ impl Scene {
         result
     }
 
-    pub fn intersect_p(&self, ray: &Ray) -> bool {
+    pub fn intersect_predicate(&self, ray: &Ray) -> bool {
         for node in self.objs.iter() {
-            if node.intersect_p(ray, false) {
+            if node.intersect_predicate(ray, false) {
                 return true;
             }
         }

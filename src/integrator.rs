@@ -46,18 +46,12 @@ pub fn estimate_direct(
             .as_ref()
             .unwrap()
             .f(&inter.wo.unwrap(), &li.wi, flags)
-            * li.wi.dot(&inter.shading.as_ref().unwrap().n);
-        let scattering_pdf = inter
-            .bsdf
-            .as_ref()
-            .unwrap()
-            .pdf(&inter.wo.unwrap(), &li.wi, flags);
+            * li.wi.dot(&inter.shading.as_ref().unwrap().n).abs();
         if f != black() {
             if !li.vis.unoccluded(scene) {
                 li.col = black();
             } else {
-                let weight = power_heuristic(1, li.pdf, 1, scattering_pdf);
-                ld += f.component_mul(&li.col) * weight / li.pdf;
+                ld += f.component_mul(&li.col);
             }
         }
     }
@@ -79,8 +73,12 @@ pub fn estimate_direct(
                 }
                 weight = power_heuristic(1, scattering_pdf, 1, li_pdf);
             }
-            let ray = inter.spawn_ray_to_point(&wi);
-            let li = light.le(&ray);
+            let ray = inter.spawn_ray(wi);
+            let li = if scene.intersect_predicate(&ray) {
+                black()
+            } else {
+                light.le(&ray)
+            };
             if li != black() {
                 ld += f.component_mul(&li) * weight / scattering_pdf;
             }
@@ -221,6 +219,8 @@ impl Integrator for PathIntegrator {
                 );
                 specular_bounce = flags & BXDF_SPECULAR != 0;
                 ray = inter.spawn_ray(wi);
+            } else {
+                break;
             }
 
             // TODO: Subsurface scattering here!

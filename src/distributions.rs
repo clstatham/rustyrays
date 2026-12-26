@@ -1,6 +1,6 @@
 use crate::{
     common::*,
-    vector::{point2, vec3, Point2, Vec3},
+    vector::{Point2, Vec3, point2, vec3},
 };
 
 pub struct Distribution1D {
@@ -87,7 +87,10 @@ impl Distribution1D {
         }
         let (theta, r) = match u_offset.x.abs() > u_offset.y.abs() {
             true => ((PI / 4.0) * (u_offset.y / u_offset.x), u_offset.x),
-            false => ((PI / 4.0) * (u_offset.x / u_offset.y), u_offset.y),
+            false => (
+                PI / 2.0 - (PI / 4.0) * (u_offset.x / u_offset.y),
+                u_offset.y,
+            ),
         };
         r * point2(theta.cos(), theta.sin())
     }

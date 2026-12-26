@@ -75,11 +75,11 @@ impl AABB3 {
 }
 
 impl Default for AABB3 {
-    /// Constructs an infinitely large AABB. Be careful!
+    /// Constructs an empty AABB3.
     fn default() -> Self {
         Self {
-            p_min: point3(-F::INFINITY, -F::INFINITY, -F::INFINITY),
-            p_max: point3(F::INFINITY, F::INFINITY, F::INFINITY),
+            p_min: point3(F::INFINITY, F::INFINITY, F::INFINITY),
+            p_max: point3(-F::INFINITY, -F::INFINITY, -F::INFINITY),
         }
     }
 }

@@ -3,7 +3,7 @@ use crate::vector::*;
 
 pub type Color3 = Vec3;
 
-pub fn color3(r: F, g: F, b: F) -> Color3 {
+pub const fn color3(r: F, g: F, b: F) -> Color3 {
     vec3(r, g, b)
 }
 pub fn black() -> Color3 {

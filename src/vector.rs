@@ -10,20 +10,19 @@ pub type Point2 = na::Vector2<F>;
 pub type NAPoint3 = na::Point3<F>;
 pub type NAPoint2 = na::Point2<F>;
 
-pub fn vec3(x: F, y: F, z: F) -> Vec3 {
-    // na::vector![x, y, z]
+pub const fn vec3(x: F, y: F, z: F) -> Vec3 {
     Vec3::new(x, y, z)
 }
-pub fn point3(x: F, y: F, z: F) -> Point3 {
+pub const fn point3(x: F, y: F, z: F) -> Point3 {
     Point3::new(x, y, z)
 }
-pub fn normal3(x: F, y: F, z: F) -> Normal3 {
+pub const fn normal3(x: F, y: F, z: F) -> Normal3 {
     Normal3::new(x, y, z)
 }
-pub fn point2(x: F, y: F) -> Point2 {
+pub const fn point2(x: F, y: F) -> Point2 {
     Point2::new(x, y)
 }
-pub fn vec2(x: F, y: F) -> Vec2 {
+pub const fn vec2(x: F, y: F) -> Vec2 {
     Vec2::new(x, y)
 }
 

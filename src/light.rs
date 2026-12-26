@@ -2,14 +2,14 @@ use std::sync::Arc;
 
 use crate::{
     aabb::AABB3,
-    color::{black, color3, Color3},
+    color::{Color3, black, color3},
     common::{F, PI, S},
     distributions::Distribution2D,
     interaction::Interaction,
     ray::Ray,
     scene::Scene,
     transform::Transform,
-    vector::{point2, point3, spherical_phi, spherical_theta, vec3, Point2, Point3, Vec3},
+    vector::{Point2, Point3, Vec3, point2, point3, spherical_phi, spherical_theta, vec3},
 };
 
 pub struct VisibilityTester {
@@ -19,7 +19,7 @@ pub struct VisibilityTester {
 
 impl VisibilityTester {
     pub fn unoccluded(&self, scene: &Scene) -> bool {
-        !scene.intersect_p(&self.p0.spawn_ray_to(&self.p1))
+        !scene.intersect_predicate(&self.p0.spawn_ray_to(&self.p1))
     }
 
     /// TODO: implement for translucent materials
@@ -126,7 +126,7 @@ impl Light for ConstantInfiniteLight {
     }
 
     fn le(&self, _ray: &Ray) -> Color3 {
-        self.intensity
+        self.intensity * self.brightness
     }
 
     fn maybe_set_bounds(&mut self, world_bounds: &AABB3) {
@@ -144,7 +144,9 @@ impl Light for ConstantInfiniteLight {
                 self.intensity.z * pir2 * self.brightness,
             )
         } else {
-            panic!("Uninitialized ConstantInfiniteLight is trying to be used! Did you call light.preprocess()?")
+            panic!(
+                "Uninitialized ConstantInfiniteLight is trying to be used! Did you call light.preprocess()?"
+            )
         }
     }
 
@@ -188,7 +190,9 @@ impl Light for ConstantInfiniteLight {
                 None
             }
         } else {
-            panic!("Uninitialized ConstantInfiniteLight is trying to be used! Did you call light.preprocess()?")
+            panic!(
+                "Uninitialized ConstantInfiniteLight is trying to be used! Did you call light.preprocess()?"
+            )
         }
     }
 
@@ -200,8 +204,7 @@ impl Light for ConstantInfiniteLight {
         if sin_theta == 0.0 {
             0.0
         } else {
-            self.distr
-                .pdf(point2(phi / (2.0 * PI), theta / (2.0 * PI)) / (2.0 * PI * PI * sin_theta))
+            self.distr.pdf(point2(phi / (2.0 * PI), theta / PI)) / (2.0 * PI * PI * sin_theta)
         }
     }
 

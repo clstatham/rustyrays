@@ -317,7 +317,7 @@ impl Mul<Transform> for Transform {
     fn mul(self, rhs: Transform) -> Transform {
         Transform::new(
             self.m_forward * rhs.m_forward,
-            self.m_inverse * rhs.m_inverse,
+            rhs.m_inverse * self.m_inverse,
         )
     }
 }
