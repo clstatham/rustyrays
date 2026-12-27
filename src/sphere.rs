@@ -87,7 +87,7 @@ impl Shape for Sphere {
             x if x < 0.0 => x + 1.0,
             x => x,
         };
-        let v = theta / PI;
+        let v = 1.0 - theta / PI;
         let dpdu = {
             let x = -2.0 * PI * p.y;
             let y = 2.0 * PI * p.x;

@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use rand::prelude::IteratorRandom;
 
 use crate::{
@@ -36,7 +34,7 @@ pub fn estimate_direct(
 ) -> Color3 {
     let flags = BXDF_ALL & !BXDF_SPECULAR;
     let mut ld = Color3::BLACK;
-    if let Some(mut li) = light.sample_li(Arc::new(inter.clone()), u_light)
+    if let Some(li) = light.sample_li(inter, u_light)
         && li.pdf > 0.0
         && li.col != Color3::BLACK
     {
@@ -46,23 +44,19 @@ pub fn estimate_direct(
             .unwrap()
             .f(inter.wo.unwrap(), li.wi, flags)
             * li.wi.dot_normal(inter.shading.as_ref().unwrap().n).abs();
-        if f != Color3::BLACK {
-            if !li.vis.unoccluded(scene) {
-                li.col = Color3::BLACK;
+        if f != Color3::BLACK && li.vis.unoccluded(scene) {
+            let weight = if light.is_delta() {
+                1.0
             } else {
-                let weight = if light.pdf_li(inter, li.wi) == 0.0 {
-                    1.0
-                } else {
-                    let scattering_pdf =
-                        inter
-                            .bsdf
-                            .as_ref()
-                            .unwrap()
-                            .pdf(inter.wo.unwrap(), li.wi, flags);
-                    power_heuristic(1, li.pdf, 1, scattering_pdf)
-                };
-                ld += f.component_mul(li.col) * weight / li.pdf;
-            }
+                let scattering_pdf =
+                    inter
+                        .bsdf
+                        .as_ref()
+                        .unwrap()
+                        .pdf(inter.wo.unwrap(), li.wi, flags);
+                power_heuristic(1, li.pdf, 1, scattering_pdf)
+            };
+            ld += f.component_mul(li.col) * weight / li.pdf;
         }
     }
     if let Some((mut f, scattering_pdf, wi, sampled_type)) =
@@ -206,12 +200,11 @@ impl Integrator for PathIntegrator {
                 break;
             }
 
-            let mut inter = inter_opt.unwrap().clone();
+            let mut inter = inter_opt.unwrap();
 
             inter.scatter(&mut ray, rng);
             if inter.bsdf.is_none() {
                 ray = inter.spawn_ray(ray.direction);
-                bounces -= 1;
                 continue;
             }
 
@@ -236,7 +229,7 @@ impl Integrator for PathIntegrator {
             // TODO: Subsurface scattering here!
 
             if bounces > 3 {
-                let q = f64::max(0.05, 1.0 - beta.g); // todo: change to brightness
+                let q = f64::max(0.05, 1.0 - beta.r.max(beta.g).max(beta.b));
                 if rng.sample_0_1() < q {
                     break;
                 }

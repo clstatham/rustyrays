@@ -31,22 +31,29 @@ impl Primitive {
     }
 
     pub fn scatter(&self, _inter: &mut Interaction, _rng: &RngGen) {}
+
+    pub fn finish_hit(&self, inter: Interaction) -> Interaction {
+        let mut inter = self
+            .shape
+            .shape_data()
+            .object_to_world
+            .forward_surface_interaction_transform(inter);
+        inter.primitive = Some(Arc::new(self.clone()));
+        inter.create_bsdf();
+        self.material.calculate_bsdf(&mut inter);
+        inter
+    }
 }
 impl Shape for Primitive {
+    // Returns the hit in object space. Call finish_hit to move it to world space
+    // and add the BSDF; Scene::intersect does this for the nearest hit.
     fn intersect(&self, ray: &mut Ray, test_alpha_texture: bool) -> Option<Interaction> {
         let mut transformed_ray = self.shape.shape_data().object_to_world.iray(ray);
-        let mut inter = self
+        let inter = self
             .shape
             .intersect(&mut transformed_ray, test_alpha_texture)?;
         ray.t_max = transformed_ray.t_max;
-        inter.primitive = Some(Arc::new(self.clone()));
-        self.material.calculate_bsdf(&mut inter);
-        Some(
-            self.shape
-                .shape_data()
-                .object_to_world
-                .forward_surface_interaction_transform(inter),
-        )
+        Some(inter)
     }
 
     fn intersect_predicate(&self, ray: &Ray, test_alpha_texture: bool) -> bool {

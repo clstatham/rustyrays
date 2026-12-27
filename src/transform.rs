@@ -161,55 +161,55 @@ impl Transform {
         Transform::new(self.m_forward.transpose(), self.m_inverse.transpose())
     }
 
-    /// IMPORTANT: Only use for Points!
     pub fn forward_point_transform(self, a: Point3) -> Point3 {
         let pt = self
             .m_forward
             .transform_point(&nalgebra::Point3::new(a.x, a.y, a.z));
         Point3::new(pt.x, pt.y, pt.z)
     }
-    /// IMPORTANT: Only use for Points!
+
     pub fn fpt(self, a: Point3) -> Point3 {
         self.forward_point_transform(a)
     }
-    /// IMPORTANT: Only use for Points!
+
     pub fn inverse_point_transform(self, a: Point3) -> Point3 {
         let pt = self
             .m_inverse
             .transform_point(&nalgebra::Point3::new(a.x, a.y, a.z));
         Point3::new(pt.x, pt.y, pt.z)
     }
-    /// IMPORTANT: Only use for Points!
+
     pub fn ipt(self, a: Point3) -> Point3 {
         self.inverse_point_transform(a)
     }
 
-    /// IMPORTANT: Only use for Vectors!
     pub fn forward_vector_transform(self, a: Vec3) -> Vec3 {
         Vec3::from_glm(self.m_forward.transform_vector(&a.to_glm()))
         // else { point3(x, y, z) / w }
     }
-    /// IMPORTANT: Only use for Vectors!
+
     pub fn fvec(self, a: Vec3) -> Vec3 {
         self.forward_vector_transform(a)
     }
-    /// IMPORTANT: Only use for Vectors!
+
     pub fn inverse_vector_transform(self, a: Vec3) -> Vec3 {
         Vec3::from_glm(self.m_inverse.transform_vector(&a.to_glm()))
     }
-    /// IMPORTANT: Only use for Vectors!
+
     pub fn ivec(self, a: Vec3) -> Vec3 {
         self.inverse_vector_transform(a)
     }
 
-    // /// IMPORTANT: Only use for Normals!
     pub fn fnorm(self, a: Normal3) -> Normal3 {
-        self.forward_vector_transform(a.to_vec3()).to_normal3()
+        // take only the rotation + scale parts
+        let m = self.m_inverse.fixed_view::<3, 3>(0, 0);
+        Normal3::from_glm(m.tr_mul(&a.to_glm())) // transpose + multiply
     }
 
-    // /// IMPORTANT: Only use for Normals!
     pub fn inorm(self, a: Normal3) -> Normal3 {
-        self.inverse_vector_transform(a.to_vec3()).to_normal3()
+        // take only the rotation + scale parts
+        let m = self.m_forward.fixed_view::<3, 3>(0, 0);
+        Normal3::from_glm(m.tr_mul(&a.to_glm())) // transpose + multiply
     }
 
     pub fn forward_ray_transform(self, a: &Ray) -> Ray {
@@ -221,6 +221,7 @@ impl Transform {
             ..*a
         }
     }
+
     pub fn fray(self, a: &Ray) -> Ray {
         self.forward_ray_transform(a)
     }
@@ -234,135 +235,23 @@ impl Transform {
             ..*a
         }
     }
+
     pub fn iray(self, a: &Ray) -> Ray {
         self.inverse_ray_transform(a)
     }
 
-    // TODO: Optimize these?
     pub fn forward_aabb_transform(self, a: &AABB3) -> AABB3 {
-        let mut ret = AABB3::from({
-            let x = a.p_min.x;
-            let y = a.p_min.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        });
-
-        ret = ret.union(self.fpt({
-            let x = a.p_max.x;
-            let y = a.p_min.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.fpt({
-            let x = a.p_min.x;
-            let y = a.p_max.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.fpt({
-            let x = a.p_min.x;
-            let y = a.p_min.y;
-            let z = a.p_max.z;
-            Point3::new(x, y, z)
-        }));
-
-        ret = ret.union(self.fpt({
-            let x = a.p_min.x;
-            let y = a.p_max.y;
-            let z = a.p_max.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.fpt({
-            let x = a.p_max.x;
-            let y = a.p_max.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.fpt({
-            let x = a.p_min.x;
-            let y = a.p_max.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        }));
-
-        ret = ret.union(self.fpt({
-            let x = a.p_max.x;
-            let y = a.p_min.y;
-            let z = a.p_max.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.fpt({
-            let x = a.p_max.x;
-            let y = a.p_max.y;
-            let z = a.p_max.z;
-            Point3::new(x, y, z)
-        }));
-        ret
+        transform_corners(a, |p| self.fpt(p))
     }
+
     pub fn faabb(self, a: &AABB3) -> AABB3 {
         self.forward_aabb_transform(a)
     }
 
     pub fn inverse_aabb_transform(self, a: &AABB3) -> AABB3 {
-        let mut ret = AABB3::from({
-            let x = a.p_min.x;
-            let y = a.p_min.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        });
-
-        ret = ret.union(self.ipt({
-            let x = a.p_max.x;
-            let y = a.p_min.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.ipt({
-            let x = a.p_min.x;
-            let y = a.p_max.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.ipt({
-            let x = a.p_min.x;
-            let y = a.p_min.y;
-            let z = a.p_max.z;
-            Point3::new(x, y, z)
-        }));
-
-        ret = ret.union(self.ipt({
-            let x = a.p_min.x;
-            let y = a.p_max.y;
-            let z = a.p_max.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.ipt({
-            let x = a.p_max.x;
-            let y = a.p_max.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.ipt({
-            let x = a.p_min.x;
-            let y = a.p_max.y;
-            let z = a.p_min.z;
-            Point3::new(x, y, z)
-        }));
-
-        ret = ret.union(self.ipt({
-            let x = a.p_max.x;
-            let y = a.p_min.y;
-            let z = a.p_max.z;
-            Point3::new(x, y, z)
-        }));
-        ret = ret.union(self.ipt({
-            let x = a.p_max.x;
-            let y = a.p_max.y;
-            let z = a.p_max.z;
-            Point3::new(x, y, z)
-        }));
-        ret
+        transform_corners(a, |p| self.ipt(p))
     }
+
     pub fn iaabb(self, a: &AABB3) -> AABB3 {
         self.inverse_aabb_transform(a)
     }
@@ -415,6 +304,19 @@ impl Transform {
             bsdf: a.bsdf,
         }
     }
+}
+
+/// Moves all 8 corners of a box and returns the box that contains them.
+fn transform_corners(a: &AABB3, f: impl Fn(Point3) -> Point3) -> AABB3 {
+    let mut ret = AABB3::default();
+    for x in [a.p_min.x, a.p_max.x] {
+        for y in [a.p_min.y, a.p_max.y] {
+            for z in [a.p_min.z, a.p_max.z] {
+                ret = ret.union(f(Point3::new(x, y, z)));
+            }
+        }
+    }
+    ret
 }
 
 impl Mul<Transform> for Transform {

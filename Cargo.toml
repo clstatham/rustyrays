@@ -19,3 +19,5 @@ derive_more = { version = "2.1.1", features = ["full"] }
 
 [profile.release]
 debug = true
+lto = "fat"
+codegen-units = 1

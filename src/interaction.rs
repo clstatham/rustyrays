@@ -43,7 +43,7 @@ impl Interaction {
         bsdf: Option<Bsdf>,
     ) -> Self {
         let n = dpdu.cross(dpdv).to_normal3();
-        let mut out = Self {
+        Self {
             p,
             uv: Some(uv),
             wo: Some(wo),
@@ -54,9 +54,7 @@ impl Interaction {
             shading: Some(Shading { n, dpdu, dpdv }),
             primitive,
             bsdf,
-        };
-        out.create_bsdf();
-        out
+        }
     }
 
     pub fn create_bsdf(&mut self) {

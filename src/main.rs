@@ -214,7 +214,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .for_each(|(chunk_idx, chunk)| {
                 let chunk_offset = chunk_size * chunk_idx;
                 chunk
-                    .par_chunks_exact_mut(4)
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
                     .enumerate()
                     .for_each(|(pixel_idx, pixel)| {
                         let i = chunk_offset + pixel_idx;

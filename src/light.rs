@@ -1,4 +1,4 @@
-use std::{f64::consts::PI, sync::Arc};
+use std::f64::consts::PI;
 
 use crate::{
     aabb::AABB3,
@@ -12,13 +12,15 @@ use crate::{
 };
 
 pub struct VisibilityTester {
-    pub p0: Arc<Interaction>,
-    pub p1: Arc<Interaction>,
+    pub p0: Point3,
+    pub p1: Point3,
 }
 
 impl VisibilityTester {
     pub fn unoccluded(&self, scene: &Scene) -> bool {
-        !scene.intersect_predicate(&self.p0.spawn_ray_to(&self.p1))
+        !scene.intersect_predicate(
+            &Interaction::new_general(self.p0, 0.0).spawn_ray_to_point(self.p1),
+        )
     }
 
     /// TODO: implement for translucent materials
@@ -41,7 +43,7 @@ pub trait Light {
     fn light_to_world(&self) -> Transform;
     #[allow(unused_variables)]
     fn maybe_set_bounds(&mut self, world_bounds: &AABB3) {}
-    fn sample_li(&self, inter: Arc<Interaction>, u: Point2) -> Option<LiResult>;
+    fn sample_li(&self, inter: &Interaction, u: Point2) -> Option<LiResult>;
     #[allow(unused_variables)]
     fn pdf_li(&self, inter: &Interaction, w: Vec3) -> f64 {
         0.0
@@ -51,6 +53,9 @@ pub trait Light {
     #[allow(unused_variables)]
     fn le(&self, ray: &Ray) -> Color3 {
         Color3::BLACK
+    }
+    fn is_delta(&self) -> bool {
+        false
     }
 }
 
@@ -77,13 +82,13 @@ impl Light for PointLight {
         self.light_to_world
     }
 
-    fn sample_li(&self, inter: Arc<Interaction>, _u: Point2) -> Option<LiResult> {
+    fn sample_li(&self, inter: &Interaction, _u: Point2) -> Option<LiResult> {
         // let wi = (self.position - inter.p).normalized_or_zero();
         let wi = inter.p.direction(self.position).normalized_or_zero();
         let pdf = 1.0;
         let vis = VisibilityTester {
-            p0: inter.clone(),
-            p1: Arc::new(Interaction::new_general(self.position, inter.time)),
+            p0: inter.p,
+            p1: self.position,
         };
         let col = self.intensity * self.brightness / (inter.p - self.position).magnitude_squared();
         Some(LiResult { col, vis, wi, pdf })
@@ -95,6 +100,10 @@ impl Light for PointLight {
 
     fn brightness(&self) -> f64 {
         self.brightness
+    }
+
+    fn is_delta(&self) -> bool {
+        true
     }
 }
 
@@ -151,7 +160,7 @@ impl Light for ConstantInfiniteLight {
         }
     }
 
-    fn sample_li(&self, inter: Arc<Interaction>, uv: Point2) -> Option<LiResult> {
+    fn sample_li(&self, inter: &Interaction, uv: Point2) -> Option<LiResult> {
         if let Some(radius) = self.world_radius {
             if let Some((uv, map_pdf)) = self.distr.sample_continuous(&uv) {
                 if map_pdf == 0.0 {
@@ -175,11 +184,8 @@ impl Light for ConstantInfiniteLight {
                     map_pdf / (2.0 * PI * PI * sin_theta)
                 };
                 let vis = VisibilityTester {
-                    p0: inter.clone(),
-                    p1: Arc::new(Interaction::new_general(
-                        inter.p + wi * (2.0 * radius),
-                        inter.time,
-                    )),
+                    p0: inter.p,
+                    p1: inter.p + wi * (2.0 * radius),
                 };
                 Some(LiResult {
                     col: self.intensity * self.brightness,

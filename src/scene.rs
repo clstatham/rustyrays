@@ -24,9 +24,11 @@ impl Scene {
     pub fn intersect(&self, ray: &mut Ray) -> Option<Interaction> {
         let mut result = None;
         for node in self.objs.iter() {
-            result = node.intersect(ray, false).or(result);
+            if let Some(hit) = node.intersect(ray, false) {
+                result = Some((node, hit));
+            }
         }
-        result
+        result.map(|(node, hit)| node.finish_hit(hit))
     }
 
     pub fn intersect_predicate(&self, ray: &Ray) -> bool {

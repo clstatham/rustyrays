@@ -409,14 +409,6 @@ macro_rules! impl_vec2_like {
                     $id::new(rhs.x * self, rhs.y * self)
                 }
             }
-
-            impl ops::Div<$id> for f64 {
-                type Output = $id;
-
-                fn div(self, rhs: $id) -> Self::Output {
-                    $id::new(rhs.x / self, rhs.y / self)
-                }
-            }
         )*
     };
 }

@@ -1,7 +1,7 @@
 use std::f64::consts::PI;
 use std::sync::Arc;
 
-use crate::color::{Color3};
+use crate::color::Color3;
 use crate::distributions::Distribution1D;
 use crate::interaction::Interaction;
 use crate::ray::Ray;
@@ -119,7 +119,7 @@ impl Bsdf {
         let mut sum = 0.0;
         let mut n = 0;
         for bxdf in self.bxdfs.iter() {
-            if bxdf.bxdf_type() & flags != 0 {
+            if bxdf.bxdf_type() & flags == bxdf.bxdf_type() {
                 sum += bxdf.pdf(wo, wi);
                 n += 1;
             }
@@ -133,7 +133,7 @@ impl Bsdf {
         let reflect = wi_world.dot_normal(self.ng) * wo_world.dot_normal(self.ng) > 0.0;
         let mut f = Color3::BLACK;
         for bxdf in self.bxdfs.iter() {
-            if bxdf.bxdf_type() & flags != 0
+            if bxdf.bxdf_type() & flags == bxdf.bxdf_type()
                 && ((reflect && (bxdf.bxdf_type() & BXDF_REFLECTION != 0))
                     || (!reflect && (bxdf.bxdf_type() & BXDF_TRANSMISSION != 0)))
                 && let Some(f_col) = bxdf.f(wo, wi)
@@ -145,32 +145,31 @@ impl Bsdf {
     }
     pub fn sample_f(
         &self,
-        wo: Vec3,
+        wo_world: Vec3,
         u: Point2,
         flags: BXDFType,
     ) -> Option<(Color3, f64, Vec3, BXDFType)> {
-        let wo = self.world_to_local(wo);
-        let mut matching_comps = 0;
-        if self.bxdfs.is_empty() {
+        let wo = self.world_to_local(wo_world);
+        let matches = |b: &&Arc<dyn Bxdf + Send + Sync>| b.bxdf_type() & flags == b.bxdf_type();
+        let n = self.bxdfs.iter().filter(matches).count();
+        if n == 0 {
             return None;
         }
-        for bxdf in self.bxdfs.iter() {
-            if bxdf.bxdf_type() & flags != 0 {
-                matching_comps += 1;
-            }
-        }
-
-        let comp = if matching_comps == 0 {
-            return None;
-        } else {
-            ((u.x * matching_comps as f64).floor() as i64).min(matching_comps - 1)
-        };
-        let bxdf = &self.bxdfs[comp as usize];
-        let (f, pdf, wi, typ) = bxdf.sample_f(wo, u)?;
+        let comp = ((u.x * n as f64) as usize).min(n - 1);
+        let bxdf = self.bxdfs.iter().filter(matches).nth(comp)?;
+        // reuse the rest of u.x, since part of it chose the Bxdf
+        let u = Point2::new(u.x * n as f64 - comp as f64, u.y);
+        let (mut f, mut pdf, wi, typ) = bxdf.sample_f(wo, u)?;
         if pdf == 0.0 || wi.z == 0.0 {
             return None;
         }
         let wi = self.local_to_world(&wi);
+        if typ & BXDF_SPECULAR != 0 {
+            pdf /= n as f64;
+        } else {
+            f = self.f(wo_world, wi, flags);
+            pdf = self.pdf(wo_world, wi, flags);
+        }
         Some((f, pdf, wi, typ))
     }
 

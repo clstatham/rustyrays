@@ -36,16 +36,13 @@ impl Distribution1D {
     }
 
     pub fn sample_continuous(&self, u: f64) -> Option<(f64, f64, usize)> {
-        if let Some((offset, _)) = self.cdf.iter().enumerate().find(|(_, x)| **x <= u) {
-            let mut du = u - self.cdf[offset];
-            if self.cdf[offset + 1] - self.cdf[offset] > 0.0 {
-                du /= self.cdf[offset + 1] - self.cdf[offset];
-            }
-            let pdf = self.func[offset] / self.func_int;
-            Some(((offset as f64 + du) / self.count() as f64, pdf, offset))
-        } else {
-            None
+        let offset = self.cdf.partition_point(|x| *x <= u).saturating_sub(1).min(self.count() - 1);
+        let mut du = u - self.cdf[offset];
+        if self.cdf[offset + 1] - self.cdf[offset] > 0.0 {
+            du /= self.cdf[offset + 1] - self.cdf[offset];
         }
+        let pdf = self.func[offset] / self.func_int;
+        Some(((offset as f64 + du) / self.count() as f64, pdf, offset))
     }
 
     pub fn uniform_sample_hemisphere(u: Point2) -> Vec3 {
@@ -136,8 +133,8 @@ pub struct Distribution2D {
 impl Distribution2D {
     pub fn new(func: &[&[f64]]) -> Self {
         let mut p_conditional_v = vec![];
-        for v in 0..func[0].len() {
-            p_conditional_v.push(Distribution1D::new(func[..][v], func.len()));
+        for row in func {
+            p_conditional_v.push(Distribution1D::new(row, row.len()));
         }
         let mut marginal_func = vec![];
         for cond in p_conditional_v.iter() {
