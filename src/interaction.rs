@@ -15,7 +15,6 @@ pub struct Shading {
     pub dpdv: Vec3,
 }
 
-// #[derive(Debug)]
 #[derive(Clone)]
 pub struct Interaction {
     pub p: Point3,

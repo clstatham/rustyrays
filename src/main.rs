@@ -87,7 +87,7 @@ impl World {
     }
 
     pub fn render_pixel(&self, x: usize, y: usize) -> Color3 {
-        let mut out_col = black();
+        let mut out_col = Color3::BLACK;
         for _ in 0..self.samples_per_pixel {
             let mut ray = self.cam.get_ray({
                 let x = x as f64 + self.rng.sample_neg1_1();
@@ -146,7 +146,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let event_loop = EventLoop::new()?;
 
-    let sky = color3(0.7, 0.8, 1.0);
+    let sky = Color3::new(0.7, 0.8, 1.0);
 
     let objs: Scene = Scene {
         objs: vec![
@@ -159,7 +159,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )),
                 Arc::new(Matte {
                     kd: Arc::new(SolidColor {
-                        color: color3(0.1, 0.1, 1.0),
+                        color: Color3::new(0.1, 0.1, 1.0),
                     }),
                     bump_map: None,
                     sigma: Some(Arc::new(ConstantValue { val: 0.0 })),
@@ -175,7 +175,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )),
                 Arc::new(Matte {
                     kd: Arc::new(SolidColor {
-                        color: color3(1.0, 0.1, 0.1),
+                        color: Color3::new(1.0, 0.1, 0.1),
                     }),
                     bump_map: None,
                     sigma: Some(Arc::new(ConstantValue { val: 0.0 })),
@@ -221,7 +221,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let x = i % WIDTH;
                         let y = i / WIDTH;
                         let rendered_pixel = world.render_pixel(x, y);
-                        let rendered_pixel = color_to_pixel(rendered_pixel, 0.40);
+                        let rendered_pixel = rendered_pixel.to_pixel(0.40);
                         pixel[..4].copy_from_slice(&rendered_pixel[..4]);
                     });
             });

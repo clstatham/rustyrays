@@ -2,7 +2,7 @@ use std::{f64::consts::PI, sync::Arc};
 
 use crate::{
     aabb::AABB3,
-    color::{Color3, black, color3},
+    color::Color3,
     distributions::Distribution2D,
     interaction::Interaction,
     ray::Ray,
@@ -23,7 +23,7 @@ impl VisibilityTester {
 
     /// TODO: implement for translucent materials
     pub fn transmittance(&self, _scene: &Scene) -> Color3 {
-        black()
+        Color3::BLACK
     }
 }
 
@@ -50,7 +50,7 @@ pub trait Light {
     fn brightness(&self) -> f64;
     #[allow(unused_variables)]
     fn le(&self, ray: &Ray) -> Color3 {
-        black()
+        Color3::BLACK
     }
 }
 
@@ -138,11 +138,12 @@ impl Light for ConstantInfiniteLight {
     fn power(&self) -> Color3 {
         if let Some(radius) = self.world_radius {
             let pir2 = PI * radius * radius;
-            color3(
-                self.intensity.x * pir2 * self.brightness,
-                self.intensity.y * pir2 * self.brightness,
-                self.intensity.z * pir2 * self.brightness,
-            )
+            {
+                let r = self.intensity.r * pir2 * self.brightness;
+                let g = self.intensity.g * pir2 * self.brightness;
+                let b = self.intensity.b * pir2 * self.brightness;
+                Color3::new(r, g, b)
+            }
         } else {
             panic!(
                 "Uninitialized ConstantInfiniteLight is trying to be used! Did you call light.preprocess()?"

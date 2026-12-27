@@ -384,7 +384,7 @@ impl Transform {
             dpdv = None;
         }
         if let Some(a_n) = a.n {
-            n = Some(self.fnorm(a_n).normalized_or_zero());
+            n = Some(self.fnorm(a_n));
         } else {
             n = None;
         }

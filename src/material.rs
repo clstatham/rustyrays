@@ -1,7 +1,7 @@
 use std::f64::consts::PI;
 use std::sync::Arc;
 
-use crate::color::{Color3, black};
+use crate::color::{Color3};
 use crate::distributions::Distribution1D;
 use crate::interaction::Interaction;
 use crate::ray::Ray;
@@ -131,7 +131,7 @@ impl Bsdf {
         let wo = self.world_to_local(wo_world);
         let wi = self.world_to_local(wi_world);
         let reflect = wi_world.dot_normal(self.ng) * wo_world.dot_normal(self.ng) > 0.0;
-        let mut f = black();
+        let mut f = Color3::BLACK;
         for bxdf in self.bxdfs.iter() {
             if bxdf.bxdf_type() & flags != 0
                 && ((reflect && (bxdf.bxdf_type() & BXDF_REFLECTION != 0))
@@ -161,7 +161,7 @@ impl Bsdf {
         }
 
         let comp = if matching_comps == 0 {
-            0
+            return None;
         } else {
             ((u.x * matching_comps as f64).floor() as i64).min(matching_comps - 1)
         };
@@ -207,7 +207,7 @@ pub struct Matte {
 impl Material for Matte {
     fn calculate_bsdf(&self, inter: &mut Interaction) {
         let r = self.kd.eval(inter);
-        if r != black()
+        if r != Color3::BLACK
             && let Some(sigma) = &self.sigma
         {
             let sig = sigma.eval(inter).clamp(0.0, 90.0);

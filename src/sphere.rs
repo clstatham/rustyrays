@@ -93,7 +93,7 @@ impl Shape for Sphere {
             let y = 2.0 * PI * p.x;
             Vec3::new(x, y, 0.0)
         };
-        let dpdv = ({
+        let dpdv = -({
             let x = p.z * cos_phi;
             let y = p.z * sin_phi;
             let z = -self.radius * theta.sin();
@@ -136,18 +136,14 @@ impl Shape for Sphere {
 
     fn sample_u(&self, u: Point2) -> Interaction {
         let mut p_obj = (self.radius * Distribution1D::uniform_sample_sphere(u)).to_point3();
-        let mut n = self
-            .shape_data
-            .object_to_world
-            .fnorm({
-                let x = p_obj.x;
-                let y = p_obj.y;
-                let z = p_obj.z;
-                Normal3::new(x, y, z)
-            })
-            .normalized_or_zero();
+        let mut n = self.shape_data.object_to_world.fnorm({
+            let x = p_obj.x;
+            let y = p_obj.y;
+            let z = p_obj.z;
+            Normal3::new(x, y, z)
+        });
         if self.shape_data.reverse_orientation {
-            n *= -1.0;
+            n = -n;
         }
         p_obj *= self.radius / p_obj.magnitude();
         p_obj = self.shape_data.object_to_world.fpt(p_obj);

@@ -4,7 +4,7 @@ use rand::prelude::IteratorRandom;
 
 use crate::{
     camera::SimpleCamera,
-    color::{Color3, black, color3},
+    color::Color3,
     interaction::Interaction,
     light::Light,
     material::{BXDF_ALL, BXDF_SPECULAR},
@@ -35,10 +35,10 @@ pub fn estimate_direct(
     scene: &Scene,
 ) -> Color3 {
     let flags = BXDF_ALL & !BXDF_SPECULAR;
-    let mut ld = black();
+    let mut ld = Color3::BLACK;
     if let Some(mut li) = light.sample_li(Arc::new(inter.clone()), u_light)
         && li.pdf > 0.0
-        && li.col != black()
+        && li.col != Color3::BLACK
     {
         let f = inter
             .bsdf
@@ -46,11 +46,22 @@ pub fn estimate_direct(
             .unwrap()
             .f(inter.wo.unwrap(), li.wi, flags)
             * li.wi.dot_normal(inter.shading.as_ref().unwrap().n).abs();
-        if f != black() {
+        if f != Color3::BLACK {
             if !li.vis.unoccluded(scene) {
-                li.col = black();
+                li.col = Color3::BLACK;
             } else {
-                ld += f.component_mul(li.col);
+                let weight = if light.pdf_li(inter, li.wi) == 0.0 {
+                    1.0
+                } else {
+                    let scattering_pdf =
+                        inter
+                            .bsdf
+                            .as_ref()
+                            .unwrap()
+                            .pdf(inter.wo.unwrap(), li.wi, flags);
+                    power_heuristic(1, li.pdf, 1, scattering_pdf)
+                };
+                ld += f.component_mul(li.col) * weight / li.pdf;
             }
         }
     }
@@ -63,7 +74,7 @@ pub fn estimate_direct(
     {
         f *= wi.dot_normal(inter.shading.as_ref().unwrap().n).abs();
         let sampled_specular = sampled_type & BXDF_SPECULAR != 0;
-        if f != black() && scattering_pdf > 0.0 {
+        if f != Color3::BLACK && scattering_pdf > 0.0 {
             let mut weight = 1.0;
             if !sampled_specular {
                 let li_pdf = light.pdf_li(inter, wi);
@@ -74,11 +85,11 @@ pub fn estimate_direct(
             }
             let ray = inter.spawn_ray(wi);
             let li = if scene.intersect_predicate(&ray) {
-                black()
+                Color3::BLACK
             } else {
                 light.le(&ray)
             };
-            if li != black() {
+            if li != Color3::BLACK {
                 ld += f.component_mul(li) * weight / scattering_pdf;
             }
         }
@@ -92,7 +103,7 @@ pub fn uniform_sample_all_lights(
     n_light_samples: Vec<usize>,
     rng: &RngGen,
 ) -> Color3 {
-    let mut out_color = black();
+    let mut out_color = Color3::BLACK;
     for (j, light) in scene.lights.iter().enumerate() {
         let n_samples = n_light_samples[j];
         let u_light_array = rng.get_2d_array(n_samples);
@@ -102,7 +113,7 @@ pub fn uniform_sample_all_lights(
             let u_scattering = rng.uniform_sample_point2();
             out_color += estimate_direct(inter, u_scattering, light, u_light, scene);
         } else {
-            let mut ld = black();
+            let mut ld = Color3::BLACK;
             for k in 0..n_samples {
                 ld += estimate_direct(inter, u_scattering_array[k], light, u_light_array[k], scene);
             }
@@ -114,7 +125,7 @@ pub fn uniform_sample_all_lights(
 
 pub fn uniform_sample_one_light(inter: &Interaction, scene: &Scene, rng: &RngGen) -> Color3 {
     if scene.lights.is_empty() {
-        return black();
+        return Color3::BLACK;
     }
     let light = scene.lights.iter().choose(&mut rand::rng()).unwrap();
     let u_light = rng.uniform_sample_point2();
@@ -152,7 +163,7 @@ impl Integrator for DirectLightingIntegrator {
     }
 
     fn li(&self, ray: &mut Ray, scene: &Scene, _depth: usize, rng: &RngGen) -> Color3 {
-        let mut out_color = black();
+        let mut out_color = Color3::BLACK;
         if let Some(inter) = scene.intersect(ray) {
             if self.strategy == LightStrategy::UniformSampleAll {
                 out_color +=
@@ -161,7 +172,7 @@ impl Integrator for DirectLightingIntegrator {
                 out_color += uniform_sample_one_light(&inter, scene, rng);
             }
         } else {
-            return black();
+            return Color3::BLACK;
         }
         out_color
     }
@@ -179,9 +190,9 @@ impl PathIntegrator {
 
 impl Integrator for PathIntegrator {
     fn li(&self, original_ray: &mut Ray, scene: &Scene, _depth: usize, rng: &RngGen) -> Color3 {
-        let mut out_color = black();
+        let mut out_color = Color3::BLACK;
         let mut ray = original_ray.to_owned();
-        let mut beta = color3(1.0, 1.0, 1.0);
+        let mut beta = Color3::new(1.0, 1.0, 1.0);
         let mut specular_bounce = false;
         let mut bounces = 0;
         loop {
@@ -210,7 +221,7 @@ impl Integrator for PathIntegrator {
             if let Some((f, pdf, wi, flags)) =
                 bsdf.sample_f(wo, rng.uniform_sample_point2(), BXDF_ALL)
             {
-                if f == black() || pdf == 0.0 {
+                if f == Color3::BLACK || pdf == 0.0 {
                     break;
                 }
                 beta = beta.component_mul(
@@ -225,7 +236,7 @@ impl Integrator for PathIntegrator {
             // TODO: Subsurface scattering here!
 
             if bounces > 3 {
-                let q = f64::max(0.05, 1.0 - beta.y);
+                let q = f64::max(0.05, 1.0 - beta.g); // todo: change to brightness
                 if rng.sample_0_1() < q {
                     break;
                 }
