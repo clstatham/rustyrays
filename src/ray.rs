@@ -10,11 +10,15 @@ pub struct Ray {
     pub t_max: f64,
     pub time: f64,
 
-    pub has_differentials: bool,
-    pub rx_origin: Option<Point3>,
-    pub ry_origin: Option<Point3>,
-    pub rx_direction: Option<Vec3>,
-    pub ry_direction: Option<Vec3>,
+    pub differentials: Option<RayDifferentials>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct RayDifferentials {
+    pub rx_origin: Point3,
+    pub ry_origin: Point3,
+    pub rx_direction: Vec3,
+    pub ry_direction: Vec3,
 }
 
 impl Default for Ray {
@@ -26,11 +30,7 @@ impl Default for Ray {
             t_max: f64::INFINITY,
             time: 0.0,
 
-            has_differentials: false,
-            rx_origin: None,
-            ry_origin: None,
-            rx_direction: None,
-            ry_direction: None,
+            differentials: None,
         }
     }
 }
@@ -49,7 +49,6 @@ impl Ray {
             t_min,
             t_max,
             time,
-            has_differentials: false,
             ..Default::default()
         }
     }
@@ -64,14 +63,14 @@ impl Ray {
     }
 
     pub fn scale_differentials(self, s: f64) -> Option<Ray> {
-        if !self.has_differentials {
-            return None;
-        }
+        let d = self.differentials?;
         Some(Ray {
-            rx_origin: Some(self.origin + (self.rx_origin.unwrap() - self.origin) * s),
-            ry_origin: Some(self.origin + (self.ry_origin.unwrap() - self.origin) * s),
-            rx_direction: Some(self.direction + (self.rx_direction.unwrap() - self.direction) * s),
-            ry_direction: Some(self.direction + (self.ry_direction.unwrap() - self.direction) * s),
+            differentials: Some(RayDifferentials {
+                rx_origin: self.origin + (d.rx_origin - self.origin) * s,
+                ry_origin: self.origin + (d.ry_origin - self.origin) * s,
+                rx_direction: self.direction + (d.rx_direction - self.direction) * s,
+                ry_direction: self.direction + (d.ry_direction - self.direction) * s,
+            }),
             ..self
         })
     }
