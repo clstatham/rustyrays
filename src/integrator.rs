@@ -3,7 +3,7 @@ use rand::prelude::IteratorRandom;
 use crate::{
     camera::SimpleCamera,
     color::Color3,
-    interaction::Interaction,
+    interaction::SurfaceHit,
     light::Light,
     material::{BXDF_ALL, BXDF_SPECULAR},
     ray::Ray,
@@ -26,36 +26,32 @@ pub fn power_heuristic(nf: usize, f_pdf: f64, ng: usize, g_pdf: f64) -> f64 {
 
 #[allow(clippy::borrowed_box)]
 pub fn estimate_direct(
-    inter: &Interaction,
+    hit: &SurfaceHit,
     u_scattering: Point2,
     light: &Box<dyn Light + Send + Sync>,
     u_light: Point2,
     scene: &Scene,
 ) -> Color3 {
+    let SurfaceHit { inter, bsdf, .. } = hit;
     let flags = BXDF_ALL & !BXDF_SPECULAR;
     let mut ld = Color3::BLACK;
     if let Some(li) = light.sample_li(inter, u_light)
         && li.pdf > 0.0
         && li.col != Color3::BLACK
     {
-        let f = inter.bsdf.as_ref().unwrap().f(inter.wo, li.wi, flags)
-            * li.wi.dot_normal(inter.shading.n).abs();
+        let f = bsdf.f(inter.wo, li.wi, flags) * li.wi.dot_normal(inter.shading.n).abs();
         if f != Color3::BLACK && li.vis.unoccluded(scene) {
             let weight = if light.is_delta() {
                 1.0
             } else {
-                let scattering_pdf = inter.bsdf.as_ref().unwrap().pdf(inter.wo, li.wi, flags);
+                let scattering_pdf = bsdf.pdf(inter.wo, li.wi, flags);
                 power_heuristic(1, li.pdf, 1, scattering_pdf)
             };
             ld += f.component_mul(li.col) * weight / li.pdf;
         }
     }
     if let Some((mut f, scattering_pdf, wi, sampled_type)) =
-        inter
-            .bsdf
-            .as_ref()
-            .unwrap()
-            .sample_f(inter.wo, u_scattering, flags)
+        bsdf.sample_f(inter.wo, u_scattering, flags)
     {
         f *= wi.dot_normal(inter.shading.n).abs();
         let sampled_specular = sampled_type & BXDF_SPECULAR != 0;
@@ -83,7 +79,7 @@ pub fn estimate_direct(
 }
 
 pub fn uniform_sample_all_lights(
-    inter: &Interaction,
+    hit: &SurfaceHit,
     scene: &Scene,
     n_light_samples: Vec<usize>,
     rng: &RngGen,
@@ -96,11 +92,11 @@ pub fn uniform_sample_all_lights(
         if u_light_array.is_empty() || u_scattering_array.is_empty() {
             let u_light = rng.uniform_sample_point2();
             let u_scattering = rng.uniform_sample_point2();
-            out_color += estimate_direct(inter, u_scattering, light, u_light, scene);
+            out_color += estimate_direct(hit, u_scattering, light, u_light, scene);
         } else {
             let mut ld = Color3::BLACK;
             for k in 0..n_samples {
-                ld += estimate_direct(inter, u_scattering_array[k], light, u_light_array[k], scene);
+                ld += estimate_direct(hit, u_scattering_array[k], light, u_light_array[k], scene);
             }
             out_color += ld / n_samples as f64;
         }
@@ -108,14 +104,13 @@ pub fn uniform_sample_all_lights(
     out_color
 }
 
-pub fn uniform_sample_one_light(inter: &Interaction, scene: &Scene, rng: &RngGen) -> Color3 {
-    if scene.lights.is_empty() {
+pub fn uniform_sample_one_light(hit: &SurfaceHit, scene: &Scene, rng: &RngGen) -> Color3 {
+    let Some(light) = scene.lights.iter().choose(&mut rand::rng()) else {
         return Color3::BLACK;
-    }
-    let light = scene.lights.iter().choose(&mut rand::rng()).unwrap();
+    };
     let u_light = rng.uniform_sample_point2();
     let u_scattering = rng.uniform_sample_point2();
-    scene.lights.len() as f64 * estimate_direct(inter, u_scattering, light, u_light, scene)
+    scene.lights.len() as f64 * estimate_direct(hit, u_scattering, light, u_light, scene)
 }
 
 #[derive(PartialEq)]
@@ -149,12 +144,12 @@ impl Integrator for DirectLightingIntegrator {
 
     fn li(&self, ray: &mut Ray, scene: &Scene, _depth: usize, rng: &RngGen) -> Color3 {
         let mut out_color = Color3::BLACK;
-        if let Some(inter) = scene.intersect(ray) {
+        if let Some(hit) = scene.intersect(ray) {
             if self.strategy == LightStrategy::UniformSampleAll {
                 out_color +=
-                    uniform_sample_all_lights(&inter, scene, self.n_light_samples.clone(), rng);
+                    uniform_sample_all_lights(&hit, scene, self.n_light_samples.clone(), rng);
             } else {
-                out_color += uniform_sample_one_light(&inter, scene, rng);
+                out_color += uniform_sample_one_light(&hit, scene, rng);
             }
         } else {
             return Color3::BLACK;
@@ -181,29 +176,22 @@ impl Integrator for PathIntegrator {
         let mut specular_bounce = false;
         let mut bounces = 0;
         loop {
-            let inter_opt = scene.intersect(&mut ray);
-            if (bounces == 0 || specular_bounce) && inter_opt.is_none() {
-                for light in scene.lights.iter() {
-                    out_color += beta.component_mul(light.le(&ray));
+            let Some(hit) = scene.intersect(&mut ray) else {
+                if bounces == 0 || specular_bounce {
+                    for light in scene.lights.iter() {
+                        out_color += beta.component_mul(light.le(&ray));
+                    }
                 }
-            }
-            if inter_opt.is_none() || bounces >= self.max_depth {
+                break;
+            };
+            if bounces >= self.max_depth {
                 break;
             }
+            let SurfaceHit { inter, bsdf, .. } = &hit;
+            out_color += beta.component_mul(uniform_sample_one_light(&hit, scene, rng));
 
-            let mut inter = inter_opt.unwrap();
-
-            inter.scatter(&mut ray, rng);
-            if inter.bsdf.is_none() {
-                ray = inter.spawn_ray(ray.direction);
-                continue;
-            }
-
-            let bsdf = inter.bsdf.as_ref().unwrap();
-            out_color += beta.component_mul(uniform_sample_one_light(&inter, scene, rng));
-            let wo = -ray.direction;
             if let Some((f, pdf, wi, flags)) =
-                bsdf.sample_f(wo, rng.uniform_sample_point2(), BXDF_ALL)
+                bsdf.sample_f(inter.wo, rng.uniform_sample_point2(), BXDF_ALL)
             {
                 if f == Color3::BLACK || pdf == 0.0 {
                     break;

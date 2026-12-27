@@ -1,5 +1,5 @@
 use crate::{
-    aabb::AABB3, interaction::Interaction, light::Light, primitive::Primitive, ray::Ray,
+    aabb::AABB3, interaction::SurfaceHit, light::Light, primitive::Primitive, ray::Ray,
     shape::Shape,
 };
 
@@ -21,7 +21,7 @@ impl Scene {
         }
     }
 
-    pub fn intersect(&self, ray: &mut Ray) -> Option<Interaction> {
+    pub fn intersect(&self, ray: &mut Ray) -> Option<SurfaceHit<'_>> {
         let mut result = None;
         for node in self.objs.iter() {
             if let Some(hit) = node.intersect(ray, false) {

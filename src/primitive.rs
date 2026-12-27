@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::aabb::AABB3;
-use crate::interaction::{Interaction, SurfacePoint};
+use crate::interaction::{Interaction, SurfaceHit, SurfacePoint};
 use crate::light::Light;
 use crate::material::*;
 use crate::ray::Ray;
@@ -32,16 +32,18 @@ impl Primitive {
 
     pub fn scatter(&self, _inter: &mut Interaction, _rng: &RngGen) {}
 
-    pub fn finish_hit(&self, inter: Interaction) -> Interaction {
+    pub fn finish_hit(&self, inter: Interaction) -> SurfaceHit<'_> {
         let mut inter = self
             .shape
             .shape_data()
             .object_to_world
             .forward_surface_interaction_transform(inter);
-        inter.primitive = Some(Arc::new(self.clone()));
-        inter.create_bsdf();
-        self.material.calculate_bsdf(&mut inter);
-        inter
+        let bsdf = self.material.calculate_bsdf(&mut inter);
+        SurfaceHit {
+            inter,
+            bsdf,
+            primitive: self,
+        }
     }
 }
 impl Shape for Primitive {

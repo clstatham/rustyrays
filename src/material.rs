@@ -186,7 +186,7 @@ impl Bsdf {
 }
 
 pub trait Material {
-    fn calculate_bsdf(&self, inter: &mut Interaction);
+    fn calculate_bsdf(&self, inter: &mut Interaction) -> Bsdf;
     fn scattering_pdf(&self, _ray: &Ray, _inter: &Interaction) -> f64;
 }
 
@@ -198,16 +198,18 @@ pub struct Matte {
 }
 
 impl Material for Matte {
-    fn calculate_bsdf(&self, inter: &mut Interaction) {
+    fn calculate_bsdf(&self, inter: &mut Interaction) -> Bsdf {
+        let mut bsdf = Bsdf::new(inter);
         let r = self.kd.eval(inter);
         if r != Color3::BLACK
             && let Some(sigma) = &self.sigma
         {
             let sig = sigma.eval(inter).clamp(0.0, 90.0);
             if sig == 0.0 {
-                inter.add_bxdf(Arc::new(LambertianReflection::new(r)));
+                bsdf.add(Arc::new(LambertianReflection::new(r)));
             }
         }
+        bsdf
     }
 
     fn scattering_pdf(&self, ray: &Ray, inter: &Interaction) -> f64 {
