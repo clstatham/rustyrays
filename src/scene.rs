@@ -1,7 +1,4 @@
-use crate::{
-    aabb::AABB3, interaction::SurfaceHit, light::Light, primitive::Primitive, ray::Ray,
-    shape::Shape,
-};
+use crate::{aabb::AABB3, interaction::SurfaceHit, light::Light, primitive::Primitive, ray::Ray};
 
 pub struct Scene {
     pub objs: Vec<Primitive>,
@@ -28,7 +25,7 @@ impl Scene {
                 result = Some((node, hit));
             }
         }
-        result.map(|(node, hit)| node.finish_hit(hit))
+        result.map(|(node, hit)| node.finish_hit(&hit, ray))
     }
 
     pub fn intersect_predicate(&self, ray: &Ray) -> bool {
@@ -43,7 +40,7 @@ impl Scene {
     pub fn world_bounds(&self) -> AABB3 {
         let mut bounds = AABB3::default();
         for node in self.objs.iter() {
-            bounds = bounds.combine(node.object_bound());
+            bounds = bounds.combine(node.world_bound());
         }
         bounds
     }

@@ -3,7 +3,7 @@ use std::f64::consts::PI;
 use crate::aabb::AABB3;
 use crate::common::*;
 use crate::distributions::Distribution1D;
-use crate::interaction::{Interaction, SurfacePoint};
+use crate::interaction::{ShapeHit, SurfacePoint};
 use crate::media::MediumInterface;
 use crate::ray::Ray;
 use crate::shape::*;
@@ -57,8 +57,7 @@ impl Shape for Sphere {
         )
     }
 
-    fn intersect(&self, ray: &mut Ray, _test_alpha_texture: bool) -> Option<Interaction> {
-        let time = ray.time;
+    fn intersect(&self, ray: &mut Ray, _test_alpha_texture: bool) -> Option<ShapeHit> {
         let a = ray.direction.magnitude_squared();
         let b = 2.0 * ray.direction.dot(ray.origin.to_vec3());
         let c = ray.origin.magnitude_squared() - self.radius * self.radius;
@@ -100,14 +99,7 @@ impl Shape for Sphere {
             Vec3::new(x, y, z)
         }) * PI;
 
-        Some(Interaction::new(
-            p,
-            -ray.direction,
-            Point2::new(u, v),
-            dpdu,
-            dpdv,
-            time,
-        ))
+        Some(ShapeHit::new(p, Point2::new(u, v), dpdu, dpdv))
     }
 
     fn area(&self) -> f64 {

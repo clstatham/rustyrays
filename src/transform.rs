@@ -5,14 +5,7 @@ extern crate nalgebra_glm as glm;
 
 use glm::rotation;
 
-use crate::{
-    aabb::AABB3,
-    common::*,
-    interaction::{Interaction, Shading},
-    matrix::*,
-    ray::Ray,
-    vector::*,
-};
+use crate::{aabb::AABB3, common::*, matrix::*, ray::Ray, vector::*};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Transform {
@@ -254,22 +247,6 @@ impl Transform {
 
     pub fn iaabb(self, a: &AABB3) -> AABB3 {
         self.inverse_aabb_transform(a)
-    }
-
-    pub fn forward_surface_interaction_transform(self, a: Interaction) -> Interaction {
-        Interaction {
-            p: self.fpt(a.p),
-            wo: self.fvec(a.wo),
-            n: self.fnorm(a.n),
-            dpdu: self.fvec(a.dpdu),
-            dpdv: self.fvec(a.dpdv),
-            shading: Shading {
-                n: self.fnorm(a.shading.n),
-                dpdu: self.fvec(a.shading.dpdu),
-                dpdv: self.fvec(a.shading.dpdv),
-            },
-            ..a
-        }
     }
 }
 
