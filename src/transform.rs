@@ -257,51 +257,18 @@ impl Transform {
     }
 
     pub fn forward_surface_interaction_transform(self, a: Interaction) -> Interaction {
-        let dpdu;
-        let dpdv;
-        let n;
-        let shading;
-        let wo;
-        if let Some(a_dpdu) = a.dpdu {
-            dpdu = Some(self.fvec(a_dpdu));
-        } else {
-            dpdu = None;
-        }
-        if let Some(a_dpdv) = a.dpdv {
-            dpdv = Some(self.fvec(a_dpdv));
-        } else {
-            dpdv = None;
-        }
-        if let Some(a_n) = a.n {
-            n = Some(self.fnorm(a_n));
-        } else {
-            n = None;
-        }
-        if let Some(a_wo) = a.wo {
-            wo = Some(self.fvec(a_wo));
-        } else {
-            wo = None;
-        }
-        if let Some(a_shading) = a.shading {
-            shading = Some(Shading {
-                n: self.fnorm(a_shading.n),
-                dpdu: self.fvec(a_shading.dpdu),
-                dpdv: self.fvec(a_shading.dpdv),
-            });
-        } else {
-            shading = None;
-        }
         Interaction {
             p: self.fpt(a.p),
-            n,
-            wo,
-            time: a.time,
-            uv: a.uv,
-            dpdu,
-            dpdv,
-            shading,
-            primitive: a.primitive,
-            bsdf: a.bsdf,
+            wo: self.fvec(a.wo),
+            n: self.fnorm(a.n),
+            dpdu: self.fvec(a.dpdu),
+            dpdv: self.fvec(a.dpdv),
+            shading: Shading {
+                n: self.fnorm(a.shading.n),
+                dpdu: self.fvec(a.shading.dpdu),
+                dpdv: self.fvec(a.shading.dpdv),
+            },
+            ..a
         }
     }
 }

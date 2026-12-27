@@ -3,7 +3,7 @@ use std::f64::consts::PI;
 use crate::aabb::AABB3;
 use crate::common::*;
 use crate::distributions::Distribution1D;
-use crate::interaction::Interaction;
+use crate::interaction::{Interaction, SurfacePoint};
 use crate::media::MediumInterface;
 use crate::ray::Ray;
 use crate::shape::*;
@@ -107,8 +107,6 @@ impl Shape for Sphere {
             dpdu,
             dpdv,
             time,
-            None,
-            None,
         ))
     }
 
@@ -134,7 +132,7 @@ impl Shape for Sphere {
         true
     }
 
-    fn sample_u(&self, u: Point2) -> Interaction {
+    fn sample_u(&self, u: Point2) -> SurfacePoint {
         let mut p_obj = (self.radius * Distribution1D::uniform_sample_sphere(u)).to_point3();
         let mut n = self.shape_data.object_to_world.fnorm({
             let x = p_obj.x;
@@ -147,8 +145,6 @@ impl Shape for Sphere {
         }
         p_obj *= self.radius / p_obj.magnitude();
         p_obj = self.shape_data.object_to_world.fpt(p_obj);
-        let mut out = Interaction::new_general(p_obj, 0.0);
-        out.n = Some(n);
-        out
+        SurfacePoint { p: p_obj, n }
     }
 }

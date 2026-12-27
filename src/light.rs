@@ -19,7 +19,8 @@ pub struct VisibilityTester {
 impl VisibilityTester {
     pub fn unoccluded(&self, scene: &Scene) -> bool {
         !scene.intersect_predicate(
-            &Interaction::new_general(self.p0, 0.0).spawn_ray_to_point(self.p1),
+            // &Interaction::new_general(self.p0, 0.0).spawn_ray_to_point(self.p1),
+            &Ray::between(self.p0, self.p1),
         )
     }
 

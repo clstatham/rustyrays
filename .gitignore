@@ -5,4 +5,4 @@ target/
 *.mtl
 *.data
 profile.json.gz
-HOW_IT_WORKS.md
+docs/

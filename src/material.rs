@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use crate::color::Color3;
 use crate::distributions::Distribution1D;
-use crate::interaction::Interaction;
+use crate::interaction::{Interaction, Shading};
 use crate::ray::Ray;
 use crate::texture::{ColorTexture, ScalarTexture};
 use crate::vector::*;
@@ -93,19 +93,13 @@ pub struct Bsdf {
 
 impl Bsdf {
     pub fn new(inter: &Interaction) -> Self {
+        let Shading { n, dpdu, .. } = inter.shading;
         Self {
-            // TODO: remove all these unwraps
             bxdfs: vec![],
-            ns: inter.shading.as_ref().unwrap().n,
-            ng: inter.n.unwrap(),
-            ss: inter.shading.as_ref().unwrap().dpdu.to_normal3(),
-            ts: inter
-                .shading
-                .as_ref()
-                .unwrap()
-                .n
-                .to_vec3()
-                .cross(inter.shading.as_ref().unwrap().dpdu.normalized_or_zero()),
+            ns: n,
+            ng: inter.n,
+            ss: dpdu.to_normal3(),
+            ts: n.to_vec3().cross(dpdu.normalized_or_zero()),
         }
     }
 
@@ -217,13 +211,9 @@ impl Material for Matte {
     }
 
     fn scattering_pdf(&self, ray: &Ray, inter: &Interaction) -> f64 {
-        if let Some(n) = inter.n {
-            match n.dot_vec(ray.direction) {
-                cos_theta if cos_theta > 0.0 => Distribution1D::cosine_hemisphere_pdf(cos_theta),
-                _ => 0.0,
-            }
-        } else {
-            0.0
+        match inter.n.dot_vec(ray.direction) {
+            cos_theta if cos_theta > 0.0 => Distribution1D::cosine_hemisphere_pdf(cos_theta),
+            _ => 0.0,
         }
     }
 }

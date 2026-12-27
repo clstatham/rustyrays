@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::aabb::AABB3;
-use crate::interaction::Interaction;
+use crate::interaction::{Interaction, SurfacePoint};
 use crate::light::Light;
 use crate::material::*;
 use crate::ray::Ray;
@@ -77,11 +77,11 @@ impl Shape for Primitive {
         self.shape.area()
     }
 
-    fn sample_u(&self, u: Point2) -> Interaction {
+    fn sample_u(&self, u: Point2) -> SurfacePoint {
         self.shape.sample_u(u)
     }
 
-    fn sample_inter(&self, inter: &Interaction, u: Point2) -> Interaction {
+    fn sample_inter(&self, inter: &Interaction, u: Point2) -> SurfacePoint {
         self.shape.sample_inter(inter, u)
     }
 }

@@ -54,6 +54,10 @@ impl Ray {
         }
     }
 
+    pub fn between(p0: Point3, p1: Point3) -> Self {
+        Self::new_non_differential(p0, p0.direction(p1), 0.0001, 0.9999, 0.0)
+    }
+
     /// Computes the location given a distance along the ray.
     pub fn at(self, t: f64) -> Point3 {
         self.origin + self.direction * t

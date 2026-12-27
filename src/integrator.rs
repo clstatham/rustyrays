@@ -38,22 +38,13 @@ pub fn estimate_direct(
         && li.pdf > 0.0
         && li.col != Color3::BLACK
     {
-        let f = inter
-            .bsdf
-            .as_ref()
-            .unwrap()
-            .f(inter.wo.unwrap(), li.wi, flags)
-            * li.wi.dot_normal(inter.shading.as_ref().unwrap().n).abs();
+        let f = inter.bsdf.as_ref().unwrap().f(inter.wo, li.wi, flags)
+            * li.wi.dot_normal(inter.shading.n).abs();
         if f != Color3::BLACK && li.vis.unoccluded(scene) {
             let weight = if light.is_delta() {
                 1.0
             } else {
-                let scattering_pdf =
-                    inter
-                        .bsdf
-                        .as_ref()
-                        .unwrap()
-                        .pdf(inter.wo.unwrap(), li.wi, flags);
+                let scattering_pdf = inter.bsdf.as_ref().unwrap().pdf(inter.wo, li.wi, flags);
                 power_heuristic(1, li.pdf, 1, scattering_pdf)
             };
             ld += f.component_mul(li.col) * weight / li.pdf;
@@ -64,9 +55,9 @@ pub fn estimate_direct(
             .bsdf
             .as_ref()
             .unwrap()
-            .sample_f(inter.wo.unwrap(), u_scattering, flags)
+            .sample_f(inter.wo, u_scattering, flags)
     {
-        f *= wi.dot_normal(inter.shading.as_ref().unwrap().n).abs();
+        f *= wi.dot_normal(inter.shading.n).abs();
         let sampled_specular = sampled_type & BXDF_SPECULAR != 0;
         if f != Color3::BLACK && scattering_pdf > 0.0 {
             let mut weight = 1.0;
@@ -217,9 +208,7 @@ impl Integrator for PathIntegrator {
                 if f == Color3::BLACK || pdf == 0.0 {
                     break;
                 }
-                beta = beta.component_mul(
-                    f * wi.dot_normal(inter.shading.as_ref().unwrap().n).abs() / pdf,
-                );
+                beta = beta.component_mul(f * wi.dot_normal(inter.shading.n).abs() / pdf);
                 specular_bounce = flags & BXDF_SPECULAR != 0;
                 ray = inter.spawn_ray(wi);
             } else {

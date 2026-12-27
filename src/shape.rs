@@ -1,5 +1,5 @@
 use crate::aabb::AABB3;
-use crate::interaction::Interaction;
+use crate::interaction::{Interaction, SurfacePoint};
 use crate::media::MediumInterface;
 use crate::ray::Ray;
 use crate::transform::Transform;
@@ -27,13 +27,13 @@ pub trait Shape {
         let mut ray = inter.spawn_ray(wi);
         if let Some(isect_light) = self.intersect(&mut ray, false) {
             (inter.p - isect_light.p).magnitude_squared()
-                / (isect_light.n.unwrap().dot_vec(-wi).abs() * self.area())
+                / (isect_light.n.dot_vec(-wi).abs() * self.area())
         } else {
             0.0
         }
     }
-    fn sample_u(&self, u: Point2) -> Interaction;
-    fn sample_inter(&self, _inter: &Interaction, u: Point2) -> Interaction {
+    fn sample_u(&self, u: Point2) -> SurfacePoint;
+    fn sample_inter(&self, _inter: &Interaction, u: Point2) -> SurfacePoint {
         self.sample_u(u)
     }
 }
